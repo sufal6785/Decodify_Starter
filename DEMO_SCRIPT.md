@@ -27,7 +27,7 @@ Target duration: **4 minutes 30 seconds** (fits cleanly inside the 2–5 minute 
   2. `src/content/index.ts` — Clean `registerEntity()` registrations for `shard`, `heart`, `checkpoint`, `switch.patch`, `gate.locked`, `platform.glitch`, `enemy.bug`, `enemy.rival`, `tile.crumble`, and 3 cast NPCs (`npc.compiler`, `npc.signal`, `npc.oracle`).
   3. `src/utils/reachability.ts` & `tests/unit/reachability.test.ts` — Physics-envelope BFS verifying every stage is solvable and switch-to-gate progression works.
   4. `src/systems/SaveManager.ts` — Version 2 schema with `v1 -> v2` migration.
-- **Action:** Run `git log --oneline -15` and `npm run check` in the terminal, highlighting feature-by-feature commits, `[PASS] Identity check`, `6 level(s) valid`, `51 passed` Vitest tests, and clean `vite build`.
+- **Action:** Run `git log --oneline -15` and `npm run check` in the terminal, highlighting feature-by-feature commits, `[PASS] Identity check`, `6 level(s) valid`, `54 passed` Vitest tests, and clean `vite build`.
 
 ## 3:30 – 4:30 | AI Bonus Track (Live + Offline Fallback Proof)
 - **Action (3:30–4:00):** Explain the 3 isolated modules in `src/ai/`:

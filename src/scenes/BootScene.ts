@@ -133,11 +133,16 @@ export class TitleScene extends Phaser.Scene {
     this.refreshMuteLabel();
 
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 24, 'Decodify Edition 1.0   ·   Press R twice to reset saved progress', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#9fb4cc',
-      })
+      .text(
+        centerX,
+        GAME.HEIGHT - 24,
+        'Decodify Edition 1.0   ·   Banner: Forkship / HackZar   ·   Press R twice to reset save',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '12px',
+          color: '#9fb4cc',
+        },
+      )
       .setOrigin(0.5);
 
     this.input.keyboard?.on('keydown-ENTER', () => this.play());
@@ -169,7 +174,7 @@ export class TitleScene extends Phaser.Scene {
         if (!this.scene.isActive()) return;
         this.resetArmed = false;
         this.footer
-          .setText('Decodify Edition 1.0   ·   Press R twice to reset saved progress')
+          .setText('Decodify Edition 1.0   ·   Banner: Forkship / HackZar   ·   Press R twice to reset save')
           .setColor('#9fb4cc');
       });
       return;

@@ -454,6 +454,7 @@ export class GameScene extends Phaser.Scene {
 
   private pauseGame(): void {
     if (this.finished || this.dying) return;
+    if (this.tuning?.isOpen) this.tuning.toggle();
     this.scene.pause();
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelDef.id });
   }

@@ -96,7 +96,7 @@ Decodify runs 100% offline with zero crashes, hangs, or softlocks when `.env.loc
 npm run check       # Identity check ("Decodify"), secret scan on src/, validate, typecheck, test, build
 npm run validate    # Validate all level JSON files
 npm run typecheck   # Strict TypeScript check (tsc --noEmit)
-npm test            # Run Vitest unit & automated reachability suite (51 tests across 8 files)
+npm test            # Run Vitest unit & automated reachability suite (54 tests across 9 files)
 npm run build       # Production Vite bundle into dist/
 ```
 
