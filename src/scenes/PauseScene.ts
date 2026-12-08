@@ -6,10 +6,11 @@ import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { Button } from '@/ui/Button';
 
-/** Pause overlay. Runs above the frozen game scene with audio & assist toggles. */
+/** Pause overlay. Ducks music volume while paused and offers audio & assist toggles. */
 export class PauseScene extends Phaser.Scene {
   private levelId = '1-1';
   private muteBtn!: Button;
+  private musicBtn!: Button;
   private assistBtn!: Button;
 
   constructor() {
@@ -19,6 +20,11 @@ export class PauseScene extends Phaser.Scene {
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? '1-1';
     input.clearTransient();
+    sfx.setPausedDuck(true);
+
+    this.events.once('shutdown', () => {
+      sfx.setPausedDuck(false);
+    });
 
     this.add
       .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.78)
@@ -27,9 +33,9 @@ export class PauseScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay - 1);
 
     this.add
-      .text(GAME.WIDTH / 2, 92, 'PAUSED', {
+      .text(GAME.WIDTH / 2, 74, 'PAUSED', {
         fontFamily: GAME.FONT,
-        fontSize: '48px',
+        fontSize: '46px',
         fontStyle: 'bold',
         color: '#ffffff',
         stroke: '#0b1220',
@@ -38,27 +44,30 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    new Button(this, GAME.WIDTH / 2, 174, 'Resume', {
+    new Button(this, GAME.WIDTH / 2, 150, 'Resume', {
       primary: true,
       onClick: () => this.resume(),
     }).setDepth(DEPTH.overlay);
-    new Button(this, GAME.WIDTH / 2, 230, 'Restart level', { onClick: () => this.restart() }).setDepth(
+    new Button(this, GAME.WIDTH / 2, 204, 'Restart level', { onClick: () => this.restart() }).setDepth(
       DEPTH.overlay,
     );
 
-    this.muteBtn = new Button(this, GAME.WIDTH / 2, 286, this.muteText(), {
+    this.muteBtn = new Button(this, GAME.WIDTH / 2, 258, this.muteText(), {
       onClick: () => this.toggleMute(),
     }).setDepth(DEPTH.overlay);
-    this.assistBtn = new Button(this, GAME.WIDTH / 2, 342, this.assistText(), {
+    this.musicBtn = new Button(this, GAME.WIDTH / 2, 312, this.musicText(), {
+      onClick: () => this.toggleMusic(),
+    }).setDepth(DEPTH.overlay);
+    this.assistBtn = new Button(this, GAME.WIDTH / 2, 366, this.assistText(), {
       onClick: () => this.toggleAssist(),
     }).setDepth(DEPTH.overlay);
 
-    new Button(this, GAME.WIDTH / 2, 398, 'Quit to level select', {
+    new Button(this, GAME.WIDTH / 2, 420, 'Quit to level select', {
       onClick: () => this.quit(),
     }).setDepth(DEPTH.overlay);
 
     this.add
-      .text(GAME.WIDTH / 2, 464, 'ESC / P  resume      R  restart      M  mute      Q  quit', {
+      .text(GAME.WIDTH / 2, 476, 'ESC / P  resume      R  restart      M  mute      Q  quit', {
         fontFamily: GAME.MONO,
         fontSize: '13px',
         color: '#c9d6e8',
@@ -74,7 +83,11 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private muteText(): string {
-    return sfx.isMuted() ? 'Sound: MUTED [M]' : 'Sound: ON [M]';
+    return sfx.isMuted() ? 'Audio: MUTED [M]' : 'Audio: ON [M]';
+  }
+
+  private musicText(): string {
+    return sfx.isMusicEnabled() ? 'Music Loop: ON' : 'Music Loop: OFF';
   }
 
   private assistText(): string {
@@ -84,6 +97,11 @@ export class PauseScene extends Phaser.Scene {
   private toggleMute(): void {
     sfx.toggleMute();
     this.muteBtn.setLabel(this.muteText());
+  }
+
+  private toggleMusic(): void {
+    sfx.toggleMusic();
+    this.musicBtn.setLabel(this.musicText());
   }
 
   private toggleAssist(): void {
@@ -98,12 +116,14 @@ export class PauseScene extends Phaser.Scene {
 
   private resume(): void {
     input.clearTransient();
+    sfx.setPausedDuck(false);
     this.scene.resume(SCENES.GAME);
     this.scene.stop();
   }
 
   private restart(): void {
     input.clearTransient();
+    sfx.setPausedDuck(false);
     const manager = this.scene.manager;
     manager.stop(SCENES.PAUSE);
     manager.stop(SCENES.HUD);
@@ -113,6 +133,7 @@ export class PauseScene extends Phaser.Scene {
 
   private quit(): void {
     input.clearTransient();
+    sfx.setPausedDuck(false);
     const manager = this.scene.manager;
     manager.stop(SCENES.PAUSE);
     manager.stop(SCENES.HUD);
