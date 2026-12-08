@@ -14,11 +14,11 @@ export class TouchControls {
   constructor(private scene: Phaser.Scene) {
     scene.input.addPointer(3);
 
-    this.makeButton(68, GAME.HEIGHT - 74, 36, '◀', 'left');
-    this.makeButton(148, GAME.HEIGHT - 56, 30, '▼', 'down');
-    this.makeButton(228, GAME.HEIGHT - 74, 36, '▶', 'right');
-    this.makeButton(GAME.WIDTH - 176, GAME.HEIGHT - 76, 36, '⚡', 'dash');
-    this.makeButton(GAME.WIDTH - 82, GAME.HEIGHT - 90, 44, '⤒', 'jump');
+    this.makeButton(64, GAME.HEIGHT - 84, 34, '◀', 'left');
+    this.makeButton(138, GAME.HEIGHT - 50, 26, '▼', 'down');
+    this.makeButton(212, GAME.HEIGHT - 84, 34, '▶', 'right');
+    this.makeButton(GAME.WIDTH - 174, GAME.HEIGHT - 78, 34, '⚡', 'dash');
+    this.makeButton(GAME.WIDTH - 80, GAME.HEIGHT - 92, 42, '⤒', 'jump');
   }
 
   private makeButton(

@@ -6,6 +6,7 @@ import { TEX } from '@/core/textures';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
+import { isTouchCapable, setMobileGameplayActive, shouldUsePortraitDeck } from '@/ui/mobileDeck';
 import { formatTimeMs } from '@/utils/math';
 
 /**
@@ -104,6 +105,19 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
+    this.add
+      .text(GAME.WIDTH - 256, 27, 'HINT', {
+        fontFamily: GAME.MONO,
+        fontSize: '11px',
+        color: '#9fe6ff',
+        backgroundColor: '#1e293b',
+        padding: { x: 6, y: 3 },
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(DEPTH.hud)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => bus.emit('hint:request', {}));
+
     this.muteBadge = this.add
       .text(GAME.WIDTH - 134, 27, '', {
         fontFamily: GAME.MONO,
@@ -163,6 +177,7 @@ export class HudScene extends Phaser.Scene {
         this.dashLabel.setColor(ready ? '#7ef2d0' : '#9fb4cc');
       }),
       bus.on('toast', ({ text, durationMs }) => this.showToast(text, durationMs)),
+      bus.on('pause:request', () => this.pauseGame()),
     );
 
     if (level?.hint) {
@@ -172,11 +187,31 @@ export class HudScene extends Phaser.Scene {
       });
     }
 
-    if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
-      this.touch = new TouchControls(this);
+    const syncTouchUi = () => {
+      setMobileGameplayActive(true);
+      const useCanvasTouch = isTouchCapable() && !shouldUsePortraitDeck();
+      if (useCanvasTouch && !this.touch) {
+        this.touch = new TouchControls(this);
+      } else if (!useCanvasTouch && this.touch) {
+        this.touch.destroy();
+        this.touch = undefined;
+      }
+      if (useCanvasTouch) {
+        this.toast.setOrigin(0.5, 0).setPosition(GAME.WIDTH / 2, 72);
+      } else {
+        this.toast.setOrigin(0.5, 0.5).setPosition(GAME.WIDTH / 2, GAME.HEIGHT - 68);
+      }
+    };
+    syncTouchUi();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', syncTouchUi);
     }
 
     this.events.once('shutdown', () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('resize', syncTouchUi);
+      }
+      setMobileGameplayActive(false);
       this.unsubscribers.forEach((off) => off());
       this.unsubscribers = [];
       this.entryHintTimer?.remove(false);

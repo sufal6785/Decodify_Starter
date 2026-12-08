@@ -65,6 +65,137 @@
         image-rendering: pixelated;
       }
 
+      #mobile-deck {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 12px 14px max(18px, env(safe-area-inset-bottom));
+        background: linear-gradient(180deg, #0b1220 0%, #090e18 100%);
+        border-top: 1px solid rgba(159, 230, 255, 0.18);
+        touch-action: none;
+      }
+
+      #mobile-deck[hidden] {
+        display: none !important;
+      }
+
+      .deck-utils {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .deck-pill {
+        appearance: none;
+        border: 1px solid rgba(159, 230, 255, 0.28);
+        background: #16202e;
+        color: #dbe7ff;
+        border-radius: 10px;
+        padding: 9px 6px;
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-align: center;
+      }
+
+      .deck-pill.is-accent {
+        border-color: rgba(0, 245, 212, 0.45);
+        color: #7ef2d0;
+      }
+
+      .deck-pill.is-muted {
+        color: #ffb4b4;
+        border-color: rgba(255, 180, 180, 0.4);
+      }
+
+      .deck-pill:active {
+        transform: scale(0.96);
+        background: #233349;
+      }
+
+      .deck-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 2px;
+      }
+
+      .deck-pad,
+      .deck-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .deck-btn {
+        appearance: none;
+        width: 58px;
+        height: 58px;
+        border-radius: 18px;
+        border: 2px solid rgba(219, 231, 255, 0.28);
+        background: radial-gradient(circle at 35% 30%, #243449, #131c29);
+        color: #ffffff;
+        font-family: system-ui, sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        touch-action: none;
+      }
+
+      .deck-btn-sub {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 9px;
+        font-weight: 700;
+        color: #9fb4cc;
+        margin-top: 3px;
+        letter-spacing: 0.04em;
+      }
+
+      .deck-btn.is-down {
+        width: 48px;
+        height: 48px;
+        font-size: 17px;
+      }
+
+      .deck-btn.is-dash {
+        width: 64px;
+        height: 64px;
+        border-color: rgba(0, 245, 212, 0.45);
+        color: #7ef2d0;
+      }
+
+      .deck-btn.is-jump {
+        width: 72px;
+        height: 72px;
+        border-radius: 999px;
+        border-color: rgba(255, 209, 102, 0.58);
+        background: radial-gradient(circle at 35% 30%, #2f4961, #182536);
+        color: #ffd166;
+        font-size: 26px;
+      }
+
+      .deck-btn.is-pressed {
+        transform: scale(0.93);
+        border-color: #00f5d4;
+        background: #28415b;
+        box-shadow: 0 0 16px rgba(0, 245, 212, 0.35);
+      }
+
+      .deck-tip {
+        text-align: center;
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 10px;
+        color: #7f95b0;
+      }
+
       #boot-error {
         position: fixed;
         inset: 0;
@@ -81,6 +212,36 @@
   <body>
     <div id="app-shell">
       <div id="game"></div>
+      <section id="mobile-deck" aria-label="Touch Controls" hidden>
+        <div class="deck-utils">
+          <button type="button" class="deck-pill is-accent" data-deck-cmd="hint">HINT [H]</button>
+          <button type="button" class="deck-pill" data-deck-cmd="retry">RETRY</button>
+          <button type="button" class="deck-pill" data-deck-cmd="mute">AUDIO: ON</button>
+          <button type="button" class="deck-pill" data-deck-cmd="pause">PAUSE</button>
+        </div>
+        <div class="deck-controls">
+          <div class="deck-pad">
+            <button type="button" class="deck-btn" data-touch-action="left" aria-label="Move Left">
+              ◀<span class="deck-btn-sub">LEFT</span>
+            </button>
+            <button type="button" class="deck-btn is-down" data-touch-action="down" aria-label="Drop Down">
+              ▼<span class="deck-btn-sub">DROP</span>
+            </button>
+            <button type="button" class="deck-btn" data-touch-action="right" aria-label="Move Right">
+              ▶<span class="deck-btn-sub">RIGHT</span>
+            </button>
+          </div>
+          <div class="deck-actions">
+            <button type="button" class="deck-btn is-dash" data-touch-action="dash" aria-label="Phase Dash">
+              ⚡<span class="deck-btn-sub">DASH</span>
+            </button>
+            <button type="button" class="deck-btn is-jump" data-touch-action="jump" aria-label="Jump">
+              ⤒<span class="deck-btn-sub">JUMP</span>
+            </button>
+          </div>
+        </div>
+        <div class="deck-tip">Tip: Rotate phone horizontally for full-screen widescreen</div>
+      </section>
     </div>
     <pre id="boot-error"></pre>
     <script type="module">

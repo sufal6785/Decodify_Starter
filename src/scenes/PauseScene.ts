@@ -5,6 +5,7 @@ import { sfx } from '@/core/sfx';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { Button } from '@/ui/Button';
+import { setMobileGameplayActive } from '@/ui/mobileDeck';
 
 /** Pause overlay. Ducks music volume while paused and offers audio & assist toggles. */
 export class PauseScene extends Phaser.Scene {
@@ -20,6 +21,8 @@ export class PauseScene extends Phaser.Scene {
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? '1-1';
     input.clearTransient();
+    input.clearTouch();
+    setMobileGameplayActive(false);
     sfx.setPausedDuck(true);
 
     this.events.once('shutdown', () => {
@@ -116,6 +119,7 @@ export class PauseScene extends Phaser.Scene {
 
   private resume(): void {
     input.clearTransient();
+    setMobileGameplayActive(true);
     sfx.setPausedDuck(false);
     this.scene.resume(SCENES.GAME);
     this.scene.stop();

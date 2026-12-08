@@ -93,6 +93,7 @@ export interface GameEvents {
   'tuning:changed': { key: string; value: number };
   'hint:request': Record<string, never>;
   'restart:request': Record<string, never>;
+  'pause:request': Record<string, never>;
 }
 
 /** Result handed to the ResultScene. */

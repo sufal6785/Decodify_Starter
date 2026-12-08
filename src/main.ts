@@ -10,6 +10,7 @@ import { HudScene } from '@/scenes/HudScene';
 import { LevelSelectScene } from '@/scenes/LevelSelectScene';
 import { PauseScene } from '@/scenes/PauseScene';
 import { ResultScene } from '@/scenes/ResultScene';
+import { initMobileDeck } from '@/ui/mobileDeck';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -59,6 +60,7 @@ if (typeof window !== 'undefined') {
     window.setTimeout(scheduleScaleRefresh, 120);
   });
   window.visualViewport?.addEventListener('resize', scheduleScaleRefresh);
+  initMobileDeck(scheduleScaleRefresh);
 }
 
 declare global {
