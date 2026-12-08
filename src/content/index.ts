@@ -5,6 +5,7 @@ import { CrumbleTile } from '@/entities/CrumbleTile';
 import { Gate } from '@/entities/Gate';
 import { GlitchPlatform } from '@/entities/GlitchPlatform';
 import { Goal } from '@/entities/Goal';
+import { Heart } from '@/entities/Heart';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { Shard } from '@/entities/Shard';
@@ -39,6 +40,8 @@ registerEntity('npc.keeper', (scene, spec) => {
 /* ----------------------------------------------------- Decodify entities */
 
 registerEntity('shard', (scene, spec) => new Shard(scene, spec.x, spec.y));
+
+registerEntity('heart', (scene, spec) => new Heart(scene, spec.x, spec.y));
 
 registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
 

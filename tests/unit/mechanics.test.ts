@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { gameState } from '@/systems/GameState';
 import { computeGlitchPhase } from '@/systems/glitchTiming';
 import { SwitchNetwork } from '@/systems/SwitchNetwork';
 import { computeDashCooldownState, formatTimeMs } from '@/utils/math';
@@ -56,5 +57,20 @@ describe('formatTimeMs', () => {
     expect(formatTimeMs(0)).toBe('0:00.0');
     expect(formatTimeMs(65432)).toBe('1:05.4');
     expect(formatTimeMs(undefined)).toBe('--:--.-');
+  });
+});
+
+describe('GameState Heart recovery', () => {
+  it('restores +1 life when below maxLives and awards +50 score when already full', () => {
+    gameState.startRun('1-4');
+    expect(gameState.lives).toBe(3);
+    expect(gameState.gainLife(3)).toBe(false);
+    expect(gameState.score).toBe(50);
+
+    expect(gameState.loseLife()).toBe(true);
+    expect(gameState.lives).toBe(2);
+    expect(gameState.gainLife(3)).toBe(true);
+    expect(gameState.lives).toBe(3);
+    gameState.reset();
   });
 });

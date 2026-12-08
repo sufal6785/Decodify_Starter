@@ -12,6 +12,7 @@ export const TEX = {
   npc: 'npc',
   coin: 'coin',
   shard: 'shard',
+  heart: 'heart',
   goal: 'goal',
   spring: 'spring',
   spike: 'spike',
@@ -294,6 +295,27 @@ function drawShard(ctx: Ctx): void {
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(11, 7, 2, 4);
+}
+
+function drawHeart(ctx: Ctx): void {
+  ctx.clearRect(0, 0, 24, 24);
+  ctx.fillStyle = '#ff4d6d';
+  ctx.strokeStyle = '#14171f';
+  ctx.lineWidth = 1.5;
+
+  ctx.beginPath();
+  ctx.moveTo(12, 20.5);
+  ctx.bezierCurveTo(3.5, 14.5, 2.5, 8.5, 6, 5.5);
+  ctx.bezierCurveTo(8.5, 3.5, 11, 5, 12, 7);
+  ctx.bezierCurveTo(13, 5, 15.5, 3.5, 18, 5.5);
+  ctx.bezierCurveTo(21.5, 8.5, 20.5, 14.5, 12, 20.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffc2ce';
+  circle(ctx, 8, 8.5, 1.8);
+  ctx.fill();
 }
 
 function drawGoal(ctx: Ctx): void {
@@ -660,6 +682,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.glitchPlatform, 96, 24, drawGlitchPlatform);
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
   makeCanvas(scene, TEX.shard, 24, 24, drawShard);
+  makeCanvas(scene, TEX.heart, 24, 24, drawHeart);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);

@@ -13,6 +13,7 @@ import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
 import type { CrumbleTile } from '@/entities/CrumbleTile';
 import type { Enemy } from '@/entities/Enemy';
+import type { Heart } from '@/entities/Heart';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
@@ -29,6 +30,7 @@ import type { LevelDef, RunResult } from '@/types';
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
+  hearts: Phaser.Physics.Arcade.Group;
   enemies: Phaser.Physics.Arcade.Group;
   npcs: Phaser.Physics.Arcade.StaticGroup;
   springs: Phaser.Physics.Arcade.StaticGroup;
@@ -100,6 +102,7 @@ export class GameScene extends Phaser.Scene {
 
     this.groups = {
       coins: this.physics.add.group({ allowGravity: false }),
+      hearts: this.physics.add.group({ allowGravity: false }),
       enemies: this.physics.add.group(),
       npcs: this.physics.add.staticGroup(),
       springs: this.physics.add.staticGroup(),
@@ -218,6 +221,10 @@ export class GameScene extends Phaser.Scene {
       this.handleCoin(object as Coin);
     });
 
+    this.physics.add.overlap(this.player, this.groups.hearts, (_p, object) => {
+      this.handleHeart(object as Heart);
+    });
+
     this.physics.add.overlap(this.player, this.groups.enemies, (_p, object) => {
       this.handleEnemy(object as Enemy);
     });
@@ -282,6 +289,14 @@ export class GameScene extends Phaser.Scene {
     const isShard = coin.bonusScore > 0;
     sfx.play(isShard ? 'shard' : 'coin');
     this.burst(coin.x, coin.y, isShard ? 0x00f5d4 : 0xffd166, isShard ? 10 : 6);
+  }
+
+  private handleHeart(heart: Heart): void {
+    if (!heart.collect()) return;
+    const healed = gameState.gainLife(3);
+    sfx.play('checkpoint');
+    this.burst(heart.x, heart.y, 0xff4d6d, 10);
+    bus.emit('toast', { text: healed ? 'Integrity restored (+1 life)!' : 'Full integrity (+50 pts)!' });
   }
 
   private handleEnemy(enemy: Enemy): void {

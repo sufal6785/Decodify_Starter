@@ -61,6 +61,7 @@
     { "type": "platform.glitch", "x": 23, "y": 12, "periodMs": 2800, "offsetMs": 650 },
     { "type": "platform.glitch", "x": 28, "y": 13, "periodMs": 2800, "offsetMs": 1300 },
     { "type": "checkpoint", "x": 34, "y": 14 },
+    { "type": "heart", "x": 35, "y": 14 },
     { "type": "enemy.bug", "x": 43, "y": 14 },
     { "type": "platform.glitch", "x": 53, "y": 13, "periodMs": 3000, "offsetMs": 0 },
     { "type": "platform.glitch", "x": 56, "y": 9, "periodMs": 3400, "offsetMs": 400 },

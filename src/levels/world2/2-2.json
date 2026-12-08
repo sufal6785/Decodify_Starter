@@ -60,6 +60,7 @@
     { "type": "shard", "x": 43, "y": 8 },
     { "type": "switch.patch", "x": 44, "y": 8, "channel": "A" },
     { "type": "checkpoint", "x": 45, "y": 15 },
+    { "type": "heart", "x": 44, "y": 15 },
     { "type": "gate.locked", "x": 47, "y": 15, "channel": "A" },
     { "type": "platform.moving", "x": 51, "y": 15, "dx": 4, "dy": 0, "speed": 90 },
     { "type": "tile.crumble", "x": 57, "y": 14 },

@@ -73,6 +73,17 @@ class GameState {
     return this.lives > 0;
   }
 
+  /** Restore +1 life up to maxLives (3). Returns true if a life was restored, false if already full. */
+  gainLife(maxLives = 3): boolean {
+    if (this.lives >= maxLives) {
+      this.addScore(50);
+      return false;
+    }
+    this.lives += 1;
+    bus.emit('lives:changed', { lives: this.lives });
+    return true;
+  }
+
   setAssistMode(enabled: boolean): void {
     this.assistMode = enabled;
     save.setAssistMode(enabled);
