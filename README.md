@@ -29,6 +29,7 @@ Open the printed URL, press `Enter` twice, and play. On **Level Select**, press 
 | Restart level | `R` (press `R` twice on Title screen to erase saved progress) |
 | **Mute / Unmute Web Audio** | `M` (persisted in `localStorage`) |
 | **Generate AI / Procedural Level** | `G` on Level Select (or click `[G] Generate AI Level`) |
+| **Replay Cached AI / Procedural Seed** | `C` on Level Select (after generating a stage) |
 | Unlock all levels (Judge Shortcut) | `U` on Level Select |
 | Live Physics Tuning Panel | `~` (backtick) during gameplay |
 
@@ -59,11 +60,14 @@ Touch devices receive on-screen **Left / Right / Dash / Jump** controls automati
 - **Patch Switch (`switch.patch`) & Firewall Gate (`gate.locked`)**: Stepping on a Patch Switch activates its channel via `SwitchNetwork` (`src/systems/SwitchNetwork.ts`), unlocking matching barriers with particle bursts and chimes.
 - **Glitch Platforms (`platform.glitch`)**: Deterministic timed phase blocks (`src/systems/glitchTiming.ts`) that flicker and emit a warning tick before phasing out.
 - **Bug Chaser (`enemy.bug`)**: Original enemy in `src/entities/enemies/Bug.ts` that patrols platforms, flashes a warning telegraph when the player enters horizontal line-of-sight, and charges swiftly. Stompable for 200 pts with 45 ms hitstop.
+- **Rival `0xFF` (`enemy.rival`)**: Named recurring mini-boss in `2-2` (`src/entities/enemies/Rival.ts`) with a 2-HP cyber-shield, enraged hopping phase after shield break, and 350 pts reward.
+- **Original NPC Cast (`npc.compiler`, `npc.signal`, `npc.oracle`)**: Distinct cast personalities in `src/content/index.ts` whose lines react dynamically via `Npc.setLines()` when firewall switches unlock.
 - **Corrupted Crumble Tile (`tile.crumble`)**: Shakes on contact, crumbles into particles, and respawns cleanly after a cooldown.
+- **Heart Pickup (`heart`)**: Dedicated `scene.groups.hearts` recovery item restoring +1 life (up to 3) or awarding +50 pts at full integrity.
 - **Checkpoint (`checkpoint`) & Cipher Shard (`shard`)**: Checkpoints lock mid-level respawn coordinates without resetting switches or shards; Cipher Shards award 50 pts (10 + 40 bonus).
 - **UI, Accessibility & Save Migration (`src/scenes/`, `src/systems/SaveManager.ts`)**:
   - HUD displays live speedrun timer, stage item counter, run score, Dash cooldown bar, Mute indicator, and Assist Mode badge.
-  - Pause menu includes **Sound Mute** and **Assist Mode** (extra coyote time + 1.45× slower Glitch Platform cycles).
+  - Pause menu includes **Audio Mute (`M`)**, **Music Loop ON/OFF** (music automatically ducks volume while paused), and **Assist Mode** (extra coyote time + 1.45× slower Glitch Platform cycles).
   - `SaveManager` v2 tracks best time (`bestTimeMs`), lowest deaths, coins, score, and automatically migrates `v1` saves without data loss.
 
 ---
@@ -92,6 +96,12 @@ Decodify runs 100% offline with zero crashes, hangs, or softlocks when `.env.loc
 npm run check       # Identity check ("Decodify"), secret scan on src/, validate, typecheck, test, build
 npm run validate    # Validate all level JSON files
 npm run typecheck   # Strict TypeScript check (tsc --noEmit)
-npm test            # Run Vitest unit & automated reachability suite (49 tests across 8 files)
+npm test            # Run Vitest unit & automated reachability suite (51 tests across 8 files)
 npm run build       # Production Vite bundle into dist/
 ```
+
+---
+
+## What We Would Add Next
+
+- **Onsite Final Expansion**: Boss arena phase-patterns for Rival `0xFF`, a World 3 corrupted-gravity sector, and a shareable speedrun ghost-replay exported directly from the run timer.
