@@ -1,9 +1,9 @@
 {
-  "name": "decodify-starter",
+  "name": "ju_not_coders-decodify",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Decodify: a playable, hackable 2D platformer starter kit for the Decode December Online Preliminary Hackathon.",
+  "description": "JU_Not_Coders-Decodify: a playable, hackable 2D platformer for the Decode December Online Preliminary Hackathon.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

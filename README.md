@@ -1,6 +1,6 @@
 ![Decodify - Hack the Game](docs/images/banner.png)
 
-# Decodify: Debug & Decode the Corrupted Grid
+# JU_Not_Coders-Decodify: Debug & Decode the Corrupted Grid
 
 **Decodify** is an expanded Phaser 3 + TypeScript 2D platformer built for the **Decode December: Online Preliminary Hackathon**. Play across two worlds (6 handcrafted stages plus an AI/Procedural Stage Generator) with responsive Double Jump + Phase Dash movement, original cyber-grid mechanics, procedural Canvas 2D art, a zero-dependency Web Audio synthesizer, automated physics reachability tests, and graceful offline AI integration.
 

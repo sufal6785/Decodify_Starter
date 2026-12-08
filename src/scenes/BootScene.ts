@@ -62,9 +62,9 @@ export class TitleScene extends Phaser.Scene {
     }
 
     this.add
-      .text(centerX + 20, 338, 'DECODIFY', {
+      .text(centerX + 36, 338, 'JU_Not_Coders-Decodify', {
         fontFamily: GAME.FONT,
-        fontSize: '44px',
+        fontSize: '34px',
         fontStyle: 'bold',
         color: '#ffffff',
         stroke: '#0d1117',
@@ -73,7 +73,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setShadow(0, 4, '#00f5d455', 10);
 
-    const hero = this.add.sprite(centerX - 140, 336, PLAYER_SPEC.texture, 0).setScale(2.3);
+    const hero = this.add.sprite(centerX - 245, 336, PLAYER_SPEC.texture, 0).setScale(2.3);
     hero.play('player-run');
     this.tweens.add({
       targets: hero,
@@ -136,7 +136,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         centerX,
         GAME.HEIGHT - 24,
-        'Decodify Edition 1.0   ·   Banner: Forkship / HackZar   ·   Press R twice to reset save',
+        'DECODIFY Edition 1.0   ·   Banner: Forkship / HackZar   ·   Press R twice to reset save',
         {
           fontFamily: GAME.MONO,
           fontSize: '12px',
@@ -174,7 +174,7 @@ export class TitleScene extends Phaser.Scene {
         if (!this.scene.isActive()) return;
         this.resetArmed = false;
         this.footer
-          .setText('Decodify Edition 1.0   ·   Banner: Forkship / HackZar   ·   Press R twice to reset save')
+          .setText('DECODIFY Edition 1.0   ·   Banner: Forkship / HackZar   ·   Press R twice to reset save')
           .setColor('#9fb4cc');
       });
       return;
