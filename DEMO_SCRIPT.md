@@ -31,9 +31,9 @@ Target duration: **4 minutes 30 seconds** (fits cleanly inside the 2–5 minute 
 
 ## 3:30 – 4:30 | AI Bonus Track (Live + Offline Fallback Proof)
 - **Action (3:30–4:00):** Explain the 3 isolated modules in `src/ai/`:
-  - `src/ai/dialogue.ts` (Reactive NPC lines, `npc.active` + `runToken` guarded).
-  - `src/ai/hints.ts` (Adaptive stuck-player hint toast).
-  - `src/ai/levelGen.ts` (40×13 AI level + NPC cast generator using `askJson`, validated by BOTH `validateLevel()` AND `checkLevelReachability()`, with 1 automatic retry appending validator errors, plus cached seed replay `[C]`).
+  - `src/ai/dialogue.ts` (Demo A: reactive NPC lines reacting to deaths, shards, and pace via `Npc.setLines()`, `npc.active` + `runToken` guarded).
+  - `src/ai/hints.ts` (Demo C: adaptive stuck-player hint toast on 2 deaths, stall, or `[H]` key, plus dynamic `+50ms` coyote grace after 3 deaths).
+  - `src/ai/levelGen.ts` (Demo B: 40×13 AI level + NPC cast generator using `askJson`, validated by BOTH `validateLevel()` AND `checkLevelReachability()`, with 1 automatic retry appending validator errors, plus cached seed replay `[C]`).
   - *(If local gateway is running during recording: click `[G] Generate AI Level` and show a live AI-generated level launching.)*
 - **Action (4:00–4:30 — Offline Proof):** Stop the AI gateway (or confirm `.env.local` is absent), return to Level Select, and press **`G`**.
   - Point out `"Offline Mode: Procedural Stage #..."` toast, immediately play the generated `ai-gen` stage (`src/ai/fallbackLevel.ts`) with zero crashes or 502 console errors, and show `[C] Replay #...` on Level Select.

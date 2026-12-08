@@ -28,6 +28,7 @@ Open the printed URL, press `Enter` twice, and play. On **Level Select**, press 
 | Pause / Resume | `Esc` or `P` (`Q` in Pause menu quits to Level Select) |
 | Restart level | `R` (press `R` twice on Title screen to erase saved progress) |
 | **Mute / Unmute Web Audio** | `M` (persisted in `localStorage`) |
+| **Adaptive Hint** | `H` during gameplay (AI/fallback tip for your current area) |
 | **Generate AI / Procedural Level** | `G` on Level Select (or click `[G] Generate AI Level`) |
 | **Replay Cached AI / Procedural Seed** | `C` on Level Select (after generating a stage) |
 | Unlock all levels (Judge Shortcut) | `U` on Level Select |
@@ -76,8 +77,8 @@ Touch devices receive on-screen **Left / Right / Dash / Jump** controls automati
 
 Decodify runs 100% offline with zero crashes, hangs, or softlocks when `.env.local` is absent or the AI gateway is off. When connected to an OpenAI-compatible `/v1` endpoint (configured via `.env.example` → `.env.local`, never committed):
 
-1. **Reactive NPC Dialogue (`src/ai/dialogue.ts`)**: Asynchronously refreshes NPC lines on level start with level context and run stats (`npc.active` + `runToken` guarded so restarts never leak). Authored JSON lines are the instant fallback.
-2. **Adaptive Stuck-Player Hints (`src/ai/hints.ts`)**: Triggers a non-blocking contextual hint toast if the player dies repeatedly in the same region or stalls, falling back to `DETERMINISTIC_HINTS`.
+1. **Reactive NPC Dialogue (`src/ai/dialogue.ts`)**: Asynchronously refreshes NPC lines via `Npc.setLines()` on level entry and respawn using deaths, Cipher Shards collected, and pace (`npc.active` + `runToken` guarded). Authored JSON lines are the instant fallback.
+2. **Adaptive Stuck-Player Hints & Dynamic Challenge Tuning (`src/ai/hints.ts`)**: Triggers a non-blocking contextual hint toast on 2+ deaths in one region, 18 s stall, or anytime on **`H`**, and dynamically grants `+50 ms` coyote grace in the current stage after 3 deaths—falling back cleanly to `DETERMINISTIC_HINTS` offline.
 3. **AI Level Generator (`src/ai/levelGen.ts`, `src/ai/fallbackLevel.ts`)**: Pressing `G` on Level Select requests a `40×13` `LevelDef`, validates both structure (`validateLevel`) and physics solvability (`checkLevelReachability`), retries **once** with validator errors on failure, and falls back to a deterministic seeded procedural generator (`"Offline Mode: Procedural Stage"`) if offline or invalid twice.
 
 ---
