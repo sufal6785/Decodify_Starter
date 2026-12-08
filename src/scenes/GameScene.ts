@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { fetchReactiveDialogue } from '@/ai/dialogue';
+import { fetchAdaptiveHint } from '@/ai/hints';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
@@ -40,6 +42,7 @@ export interface WorldGroups {
 
 interface GameSceneData {
   levelId?: string;
+  entryToast?: string;
 }
 
 /**
@@ -57,6 +60,11 @@ export class GameScene extends Phaser.Scene {
   private dying = false;
   private tuning?: TuningPanel;
   private spawnPos = { x: 0, y: 0 };
+  private runToken = 0;
+  private hintRequestedCount = 0;
+  private lastProgressX = 0;
+  private stallMs = 0;
+  private deathRegions = new Map<number, number>();
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -75,6 +83,10 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.runToken += 1;
+    this.hintRequestedCount = 0;
+    this.stallMs = 0;
+    this.deathRegions.clear();
     this.platformPrev.clear();
     this.switches.reset();
     gameState.startLevel(def.id, true);
@@ -104,6 +116,7 @@ export class GameScene extends Phaser.Scene {
 
     this.spawnPos = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, this.spawnPos.x, this.spawnPos.y);
+    this.lastProgressX = this.player.x;
 
     this.setupCamera();
     this.setupCollisions();
@@ -117,17 +130,25 @@ export class GameScene extends Phaser.Scene {
     bus.emit('level:started', {
       levelId: def.id,
       name: def.name,
-      hint: def.hint,
+      hint: data.entryToast ?? def.hint,
       lives: gameState.lives,
       coins: gameState.coins,
       score: gameState.score,
       totalCollectibles: this.groups.coins.getLength(),
     });
 
+    if (data.entryToast) {
+      this.time.delayedCall(200, () => {
+        if (this.scene.isActive()) bus.emit('toast', { text: data.entryToast!, durationMs: 4200 });
+      });
+    }
+
+    this.requestAiDialogue(this.runToken);
     this.bindKeys();
 
     this.events.once('shutdown', () => {
-      this.physics.world.resume();
+      this.runToken += 1;
+      if (this.physics?.world) this.physics.world.resume();
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
@@ -145,6 +166,16 @@ export class GameScene extends Phaser.Scene {
     gameState.levelElapsedMs += delta;
     this.player.update(time, delta);
     this.carryRiders();
+
+    if (Math.abs(this.player.x - this.lastProgressX) > GAME.TILE_SIZE * 3) {
+      this.lastProgressX = this.player.x;
+      this.stallMs = 0;
+    } else {
+      this.stallMs += delta;
+      if (this.stallMs >= 18_000 && this.hintRequestedCount === 0) {
+        this.requestAdaptiveHint('stall', this.player.x, this.player.y);
+      }
+    }
 
     if (this.player.y > this.level.heightPx + 120) this.killPlayer();
   }
@@ -310,6 +341,13 @@ export class GameScene extends Phaser.Scene {
       deaths: gameState.levelDeaths,
     });
 
+    const regionBucket = Math.floor(deathX / (GAME.TILE_SIZE * 5));
+    const regionDeaths = (this.deathRegions.get(regionBucket) ?? 0) + 1;
+    this.deathRegions.set(regionBucket, regionDeaths);
+    if (alive && (regionDeaths >= 2 || gameState.levelDeaths >= 2) && this.hintRequestedCount < 2) {
+      this.requestAdaptiveHint('deaths', deathX, deathY);
+    }
+
     this.time.delayedCall(620, () => {
       if (this.finished) return;
       if (alive) {
@@ -435,6 +473,56 @@ export class GameScene extends Phaser.Scene {
   }
 
   /* ------------------------------------------------------------ effects */
+
+  private requestAiDialogue(token: number): void {
+    const npcs = this.groups.npcs.getChildren() as Npc[];
+    if (npcs.length === 0) return;
+
+    const hasAiEnv = Boolean(
+      import.meta.env?.VITE_AI_BASE_URL || import.meta.env?.VITE_AI_API_KEY,
+    );
+    if (!hasAiEnv && (this.levelDef.id === '1-1' || this.levelDef.id === '1-2')) {
+      return;
+    }
+
+    const npc = npcs[0];
+    const fallbackLines = npc.getLines();
+
+    void fetchReactiveDialogue({
+      levelId: this.levelDef.id,
+      levelName: this.levelDef.name,
+      theme: this.levelDef.theme ?? 'meadow',
+      npcName: npc.npcName,
+      fallbackLines,
+      deaths: gameState.levelDeaths,
+      elapsedSec: Math.round(gameState.levelElapsedMs / 1000),
+      coinsCollected: gameState.coins,
+    }).then((result) => {
+      if (token !== this.runToken || !this.scene.isActive() || !npc.active) return;
+      if (result.source === 'ai') {
+        npc.setLines(result.lines);
+      }
+    });
+  }
+
+  private requestAdaptiveHint(reason: 'deaths' | 'stall', worldX: number, worldY: number): void {
+    this.hintRequestedCount += 1;
+    const token = this.runToken;
+    const regionXTile = Math.max(0, Math.floor(worldX / GAME.TILE_SIZE));
+    const regionYTile = Math.max(0, Math.floor(worldY / GAME.TILE_SIZE));
+
+    void fetchAdaptiveHint({
+      levelId: this.levelDef.id,
+      levelName: this.levelDef.name,
+      deaths: gameState.levelDeaths,
+      regionXTile,
+      regionYTile,
+      reason,
+    }).then((result) => {
+      if (token !== this.runToken || this.finished || !this.scene.isActive()) return;
+      bus.emit('toast', { text: result.hint, durationMs: 5200 });
+    });
+  }
 
   private burst(x: number, y: number, tint: number, quantity: number): void {
     const emitter = this.add.particles(x, y, TEX.particle, {

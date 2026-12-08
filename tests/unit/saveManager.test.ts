@@ -76,4 +76,39 @@ describe('SaveManager', () => {
     expect(second.isUnlocked('1-2')).toBe(true);
     expect(second.isUnlocked('1-3')).toBe(true);
   });
+
+  it('migrates v1 saves to v2 without losing unlocked levels or bests', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      'decodify.save.v1',
+      JSON.stringify({
+        version: 1,
+        unlocked: ['1-1', '1-2', '1-3'],
+        best: { '1-1': { coins: 15, score: 450 } },
+      }),
+    );
+
+    const save = new SaveManager(storage);
+    expect(save.snapshot.version).toBe(2);
+    expect(save.isUnlocked('1-2')).toBe(true);
+    expect(save.isUnlocked('1-3')).toBe(true);
+    expect(save.bestFor('1-1')).toEqual({ coins: 15, score: 450 });
+  });
+
+  it('tracks best time (lowest), deaths (lowest), and assistMode preference', () => {
+    const storage = memoryStorage();
+    const first = new SaveManager(storage);
+    first.recordBest('1-3', { coins: 8, score: 600, bestTimeMs: 42000, deaths: 2 });
+    first.recordBest('1-3', { coins: 10, score: 550, bestTimeMs: 31500, deaths: 0 });
+    first.setAssistMode(true);
+
+    const second = new SaveManager(storage);
+    expect(second.bestFor('1-3')).toEqual({
+      coins: 10,
+      score: 600,
+      bestTimeMs: 31500,
+      deaths: 0,
+    });
+    expect(second.assistMode).toBe(true);
+  });
 });

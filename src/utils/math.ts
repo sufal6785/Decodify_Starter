@@ -41,3 +41,16 @@ export function formatTimeMs(ms?: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   return `${minutes}:${seconds.toString().padStart(2, '0')}.${tenths}`;
 }
+
+/** Pure dash cooldown state helper for unit testing and HUD rendering. */
+export function computeDashCooldownState(
+  remainingMs: number,
+  cooldownMs: number,
+): { ready: boolean; ratio: number } {
+  if (cooldownMs <= 0 || remainingMs <= 0) return { ready: true, ratio: 1 };
+  const clamped = Math.min(remainingMs, cooldownMs);
+  return {
+    ready: false,
+    ratio: Math.max(0, Math.min(1, 1 - clamped / cooldownMs)),
+  };
+}

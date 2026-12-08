@@ -53,6 +53,11 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
+  /** Return a copy of current dialogue lines (used as fallback for AI dialogue). */
+  getLines(): string[] {
+    return [...this.lines];
+  }
+
   /**
    * Replace the dialogue and restart at the first line.
    *

@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { fetchReactiveDialogue } from '@/ai/dialogue';
+import { generateProceduralLevel } from '@/ai/fallbackLevel';
+import { DETERMINISTIC_HINTS, fetchAdaptiveHint } from '@/ai/hints';
+import { generateAiLevel } from '@/ai/levelGen';
+import { checkLevelReachability } from '@/utils/reachability';
+import { validateLevel } from '@/utils/validateLevel';
+import type { LevelDef } from '@/types';
+
+describe('AI Track E features & offline fallbacks', () => {
+  it('falls back to authored dialogue lines when gateway is offline', async () => {
+    const fallback = ['Line one.', 'Line two.'];
+    const result = await fetchReactiveDialogue(
+      {
+        levelId: '2-2',
+        levelName: 'Root Access',
+        theme: 'corrupted',
+        npcName: 'Oracle',
+        fallbackLines: fallback,
+        deaths: 1,
+        elapsedSec: 12,
+        coinsCollected: 5,
+      },
+      async () => null,
+    );
+
+    expect(result.source).toBe('fallback');
+    expect(result.lines).toEqual(fallback);
+  });
+
+  it('sanitizes live AI dialogue lines to <= 3 short lines', async () => {
+    const result = await fetchReactiveDialogue(
+      {
+        levelId: '2-2',
+        levelName: 'Root Access',
+        theme: 'corrupted',
+        npcName: 'Oracle',
+        fallbackLines: ['Fallback'],
+        deaths: 0,
+        elapsedSec: 4,
+        coinsCollected: 2,
+      },
+      async () => [
+        '"One two three four five six seven eight nine ten eleven twelve thirteen fourteen"',
+        'Second line ready',
+        'Third line ready',
+        'Fourth line dropped',
+      ],
+    );
+
+    expect(result.source).toBe('ai');
+    expect(result.lines).toHaveLength(3);
+    expect(result.lines[0].split(/\s+/).length).toBeLessThanOrEqual(12);
+  });
+
+  it('returns deterministic per-level hint when offline and AI hint when online', async () => {
+    const offline = await fetchAdaptiveHint(
+      { levelId: '1-3', levelName: 'Patch Protocol', deaths: 2, regionXTile: 40, regionYTile: 14, reason: 'deaths' },
+      async () => null,
+    );
+    expect(offline.source).toBe('fallback');
+    expect(offline.hint).toBe(DETERMINISTIC_HINTS['1-3']);
+
+    const online = await fetchAdaptiveHint(
+      { levelId: '1-3', levelName: 'Patch Protocol', deaths: 2, regionXTile: 40, regionYTile: 14, reason: 'deaths' },
+      async () => ['Hit the spring then step on Patch Switch A above.'],
+    );
+    expect(online.source).toBe('ai');
+    expect(online.hint).toContain('[AI HINT]');
+  });
+
+  it('procedural fallback level passes validateLevel and reachability across multiple seeds', () => {
+    for (const seed of [101, 2026, 7777, 9999]) {
+      const level = generateProceduralLevel(seed);
+      expect(validateLevel(level, `seed-${seed}`).errors).toEqual([]);
+      expect(checkLevelReachability(level).reachable).toBe(true);
+    }
+  });
+
+  it('AI level generator retries once with validator errors and falls back cleanly if offline', async () => {
+    const validLevel = generateProceduralLevel(42);
+    const badLevel = { ...validLevel, objects: [] }; // missing goal
+
+    let calls = 0;
+    const prompts: string[] = [];
+
+    // Retry path: 1st response fails guard, 2nd succeeds
+    const retryResult = await generateAiLevel({
+      seed: 42,
+      askJsonFn: async <T>(prompt: string, guard: (v: unknown) => v is T): Promise<T | null> => {
+        calls += 1;
+        prompts.push(prompt);
+        const candidate = calls === 1 ? badLevel : validLevel;
+        return guard(candidate) ? candidate : null;
+      },
+    });
+
+    expect(retryResult.source).toBe('ai');
+    expect(retryResult.attempts).toBe(2);
+    expect(prompts[1]).toContain('no `goal`');
+
+    // Offline path: gateway returns null immediately -> procedural fallback
+    const offlineResult = await generateAiLevel({
+      seed: 555,
+      askJsonFn: async () => null,
+    });
+    expect(offlineResult.source).toBe('fallback');
+    expect(validateLevel(offlineResult.level as LevelDef).errors).toEqual([]);
+    expect(checkLevelReachability(offlineResult.level).reachable).toBe(true);
+  });
+});

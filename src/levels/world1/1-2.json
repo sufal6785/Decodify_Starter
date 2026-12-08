@@ -40,9 +40,9 @@
       "y": 14,
       "name": "Keeper",
       "lines": [
-        "Welcome to the workshop!",
-        "Open src/content/index.ts to add your own rules.",
-        "The spring over there is very proud of itself."
+        "[LOG 1-2] Welcome to Sector 1-2, Decoder.",
+        "[TIP] Springs launch past corrupted spikes.",
+        "[TIP] Hold Down/S to drop through thin platforms."
       ]
     },
     {

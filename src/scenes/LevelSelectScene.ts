@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
+import { generateAiLevel } from '@/ai/levelGen';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { sfx } from '@/core/sfx';
-import { WORLDS } from '@/levels/worlds';
+import { WORLDS, registerLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
@@ -244,9 +245,23 @@ export class LevelSelectScene extends Phaser.Scene {
     if (this.aiBusy) return;
     this.aiBusy = true;
     this.aiBtn?.setLabel('Generating...');
-    this.aiStatusText?.setText('Querying AI level architect (or procedural fallback)...');
-    // Will be wired to generateOrFallbackLevel() in Track E
+    this.aiStatusText?.setText('Querying AI level architect (non-blocking)...').setColor('#7ef2d0');
+
+    const result = await generateAiLevel();
+    if (!this.scene.isActive()) return;
+
     this.aiBusy = false;
     this.aiBtn?.setLabel('[G] Generate AI Level');
+
+    registerLevel({ ...result.level, id: 'ai-gen', world: 99 });
+    const toast =
+      result.source === 'fallback'
+        ? 'Offline Mode: Procedural Stage'
+        : `AI-Generated Sector Ready (${result.attempts} attempt${result.attempts > 1 ? 's' : ''})`;
+    this.aiStatusText?.setText(toast).setColor(result.source === 'fallback' ? '#ffd166' : '#7ef2d0');
+
+    sfx.play('switch');
+    gameState.startRun('ai-gen');
+    this.scene.start(SCENES.GAME, { levelId: 'ai-gen', entryToast: toast });
   }
 }

@@ -76,7 +76,13 @@ export class SaveManager {
     try {
       const raw = this.storage.getItem(SAVE_KEY);
       if (!raw) return defaultSave();
-      return this.migrate(JSON.parse(raw) as unknown);
+      const parsed = JSON.parse(raw) as { version?: unknown };
+      const migrated = this.migrate(parsed);
+      if (parsed && typeof parsed === 'object' && parsed.version !== migrated.version) {
+        this.data = migrated;
+        this.persist();
+      }
+      return migrated;
     } catch {
       return defaultSave();
     }

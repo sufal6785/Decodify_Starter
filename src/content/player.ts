@@ -4,6 +4,7 @@ import { bus } from '@/core/EventBus';
 import { sfx } from '@/core/sfx';
 import { Player } from '@/entities/Player';
 import { input } from '@/systems/InputManager';
+import { computeDashCooldownState } from '@/utils/math';
 import type { GameScene } from '@/scenes/GameScene';
 
 export interface PlayerSpec {
@@ -32,18 +33,7 @@ export const PLAYER_SPEC: PlayerSpec = {
   runFrameRate: 12,
 };
 
-/** Pure cooldown state helper for unit testing and HUD rendering. */
-export function computeDashCooldownState(
-  remainingMs: number,
-  cooldownMs: number,
-): { ready: boolean; ratio: number } {
-  if (cooldownMs <= 0 || remainingMs <= 0) return { ready: true, ratio: 1 };
-  const clamped = Math.min(remainingMs, cooldownMs);
-  return {
-    ready: false,
-    ratio: Math.max(0, Math.min(1, 1 - clamped / cooldownMs)),
-  };
-}
+export { computeDashCooldownState };
 
 /**
  * Decodify hero: supports Double Jump (`tryAirJump`) and Phase Dash (`Shift`/`K`/`X`)
