@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { generateAiLevel } from '@/ai/levelGen';
+import { generateAiLevel, getLastGeneratedLevel } from '@/ai/levelGen';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
@@ -78,13 +78,27 @@ export class LevelSelectScene extends Phaser.Scene {
       });
     });
 
-    // AI Level Generator button (wired in Track E; safe offline fallback)
-    this.aiBtn = new Button(this, GAME.WIDTH / 2, 462, '[G] Generate AI Level', {
-      width: 280,
-      height: 40,
-      primary: true,
-      onClick: () => void this.handleGenerateAiLevel(),
-    });
+    const cached = getLastGeneratedLevel();
+    if (cached) {
+      this.aiBtn = new Button(this, GAME.WIDTH / 2 - 145, 462, '[G] Generate AI Level', {
+        width: 260,
+        height: 40,
+        primary: true,
+        onClick: () => void this.handleGenerateAiLevel(),
+      });
+      new Button(this, GAME.WIDTH / 2 + 145, 462, `[C] Replay #${cached.seed}`, {
+        width: 230,
+        height: 40,
+        onClick: () => this.replayCachedAiLevel(),
+      });
+    } else {
+      this.aiBtn = new Button(this, GAME.WIDTH / 2, 462, '[G] Generate AI Level', {
+        width: 280,
+        height: 40,
+        primary: true,
+        onClick: () => void this.handleGenerateAiLevel(),
+      });
+    }
 
     this.aiStatusText = this.add
       .text(GAME.WIDTH / 2, 492, '', {
@@ -98,7 +112,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(
         GAME.WIDTH / 2,
         GAME.HEIGHT - 18,
-        '← → ↑ ↓ select   ·   ENTER play   ·   1-9 quick play   ·   G AI stage   ·   U unlock all   ·   M mute   ·   ESC back',
+        '← → ↑ ↓ select   ·   ENTER play   ·   1-9 quick play   ·   G AI stage   ·   C replay seed   ·   U unlock all   ·   M mute',
         { fontFamily: GAME.MONO, fontSize: '11px', color: '#dbe7ff' },
       )
       .setOrigin(0.5);
@@ -112,6 +126,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
     this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
     this.input.keyboard?.on('keydown-G', () => void this.handleGenerateAiLevel());
+    this.input.keyboard?.on('keydown-C', () => this.replayCachedAiLevel());
     this.input.keyboard?.on('keydown-M', () => sfx.toggleMute());
     this.input.keyboard?.on('keydown-U', () => {
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
@@ -256,12 +271,24 @@ export class LevelSelectScene extends Phaser.Scene {
     registerLevel({ ...result.level, id: 'ai-gen', world: 99 });
     const toast =
       result.source === 'fallback'
-        ? 'Offline Mode: Procedural Stage'
-        : `AI-Generated Sector Ready (${result.attempts} attempt${result.attempts > 1 ? 's' : ''})`;
+        ? `Offline Mode: Procedural Stage #${result.seed}`
+        : `AI-Generated Sector #${result.seed} (${result.attempts} attempt${result.attempts > 1 ? 's' : ''})`;
     this.aiStatusText?.setText(toast).setColor(result.source === 'fallback' ? '#ffd166' : '#7ef2d0');
 
     sfx.play('switch');
     gameState.startRun('ai-gen');
     this.scene.start(SCENES.GAME, { levelId: 'ai-gen', entryToast: toast });
+  }
+
+  private replayCachedAiLevel(): void {
+    const cached = getLastGeneratedLevel();
+    if (!cached || this.aiBusy) return;
+    registerLevel({ ...cached.level, id: 'ai-gen', world: 99 });
+    sfx.play('ui');
+    gameState.startRun('ai-gen');
+    this.scene.start(SCENES.GAME, {
+      levelId: 'ai-gen',
+      entryToast: `Replaying Seed #${cached.seed}`,
+    });
   }
 }

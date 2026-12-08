@@ -3,7 +3,11 @@ import { ask } from '@/ai/client';
 import { fetchReactiveDialogue } from '@/ai/dialogue';
 import { generateProceduralLevel } from '@/ai/fallbackLevel';
 import { DETERMINISTIC_HINTS, fetchAdaptiveHint } from '@/ai/hints';
-import { generateAiLevel } from '@/ai/levelGen';
+import {
+  clearLastGeneratedLevel,
+  generateAiLevel,
+  getLastGeneratedLevel,
+} from '@/ai/levelGen';
 import { checkLevelReachability } from '@/utils/reachability';
 import { validateLevel } from '@/utils/validateLevel';
 import type { LevelDef } from '@/types';
@@ -101,11 +105,14 @@ describe('AI Track E features & offline fallbacks', () => {
     expect(prompts[1]).toContain('no `goal`');
 
     // Offline path: gateway returns null immediately -> procedural fallback
+    clearLastGeneratedLevel();
     const offlineResult = await generateAiLevel({
       seed: 555,
       askJsonFn: async () => null,
     });
     expect(offlineResult.source).toBe('fallback');
+    expect(offlineResult.seed).toBe(555);
+    expect(getLastGeneratedLevel()?.seed).toBe(555);
     expect(validateLevel(offlineResult.level as LevelDef).errors).toEqual([]);
     expect(checkLevelReachability(offlineResult.level).reachable).toBe(true);
   });

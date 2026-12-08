@@ -27,8 +27,16 @@ const EXAMPLE_LEVEL = JSON.stringify({
     '###########...##########....############',
   ],
   objects: [
+    {
+      type: 'npc.signal',
+      x: 4,
+      y: 10,
+      name: 'Echo',
+      lines: ['[AI] Sector compiled.', '[TIP] Phase Dash across the void.'],
+    },
     { type: 'coin', x: 9, y: 7 },
     { type: 'shard', x: 23, y: 7 },
+    { type: 'heart', x: 21, y: 7 },
     { type: 'platform.glitch', x: 25, y: 10, periodMs: 2800, offsetMs: 0 },
     { type: 'enemy.bug', x: 18, y: 10 },
     { type: 'checkpoint', x: 16, y: 10 },
@@ -37,7 +45,7 @@ const EXAMPLE_LEVEL = JSON.stringify({
   hint: 'Reach the signal goal using double jumps and Phase Dash!',
 });
 
-const SYSTEM_PROMPT = `You design 40x13 levels for the 2D platformer Decodify. Return ONE valid JSON object only.
+const SYSTEM_PROMPT = `You design 40x13 levels with a custom NPC cast for the 2D platformer Decodify. Return ONE valid JSON object only.
 Schema:
 {
   "id": "ai-gen", "world": 99, "name": string,
@@ -48,10 +56,11 @@ Schema:
   "objects": [{ "type": string, "x": number, "y": number, ... }],
   "hint": string
 }
-Allowed object types ONLY: "coin", "shard", "goal", "checkpoint", "enemy.walker", "enemy.bug", "platform.moving", "platform.glitch", "tile.crumble", "npc.keeper".
+Allowed object types ONLY: "coin", "shard", "heart", "goal", "checkpoint", "enemy.walker", "enemy.bug", "enemy.rival", "platform.moving", "platform.glitch", "tile.crumble", "npc.keeper", "npc.compiler", "npc.signal", "npc.oracle".
 Rules:
 - '.' is empty. Every other map char must be in "legend".
 - playerStart must be on an empty tile.
+- Include 1 generated NPC ("npc.signal" or "npc.oracle") with { "name", "lines": [2-3 short lines <= 12 words] }.
 - Include exactly one "goal" placed on an empty tile directly above solid ground.
 - Ensure goal is reachable from playerStart.
 Valid 40x13 example:
@@ -61,6 +70,17 @@ export interface LevelGenResult {
   level: LevelDef;
   source: 'ai' | 'fallback';
   attempts: number;
+  seed: number;
+}
+
+let cachedResult: LevelGenResult | null = null;
+
+export function getLastGeneratedLevel(): LevelGenResult | null {
+  return cachedResult;
+}
+
+export function clearLastGeneratedLevel(): void {
+  cachedResult = null;
 }
 
 function validateAndCheckReachability(candidate: unknown): { ok: boolean; errors: string[] } {
@@ -76,10 +96,11 @@ function validateAndCheckReachability(candidate: unknown): { ok: boolean; errors
 }
 
 /**
- * Feature C: Generate a 40x13 playable level via OpenAI-compatible AI gateway.
+ * Feature C: Generate a 40x13 playable level + NPC cast via OpenAI-compatible AI gateway.
  * - Validates structure (`validateLevel`) AND physics solvability (`checkLevelReachability`).
  * - Retries ONCE with specific validation/reachability errors appended.
  * - Falls back deterministically to `generateProceduralLevel(seed)` if offline or invalid twice.
+ * - Caches the last generated result & seed so judges can replay the exact stage.
  */
 export async function generateAiLevel(options: {
   seed?: number;
@@ -92,7 +113,7 @@ export async function generateAiLevel(options: {
   for (let attempt = 1; attempt <= 2; attempt++) {
     const prompt =
       attempt === 1
-        ? `Create a fun 40x13 Decodify level (seed ${seed}) with a checkpoint, 5-8 coins/shards, 1-2 enemies, and a glitch platform.`
+        ? `Create a fun 40x13 Decodify level (seed ${seed}) with a custom NPC cast member, a checkpoint, 5-8 coins/shards, 1-2 enemies, and a glitch platform.`
         : `Your previous level JSON failed validation with these errors:\n${lastErrors.join('\n')}\nFix every error and return one valid 40x13 JSON level.`;
 
     let candidateErrors: string[] = [];
@@ -107,24 +128,28 @@ export async function generateAiLevel(options: {
     );
 
     if (candidate) {
-      return {
+      const result: LevelGenResult = {
         level: { ...candidate, id: 'ai-gen', world: 99 },
         source: 'ai',
         attempts: attempt,
+        seed,
       };
+      cachedResult = result;
+      return result;
     }
 
     lastErrors = candidateErrors;
-    // If gateway returned null without even producing candidate errors (offline / HTTP error / timeout),
-    // skip retry and fall back immediately.
     if (lastErrors.length === 0) {
       break;
     }
   }
 
-  return {
+  const fallback: LevelGenResult = {
     level: generateProceduralLevel(seed),
     source: 'fallback',
     attempts: lastErrors.length > 0 ? 2 : 1,
+    seed,
   };
+  cachedResult = fallback;
+  return fallback;
 }
