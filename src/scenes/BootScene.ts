@@ -30,7 +30,8 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // All textures & audio are procedurally generated at runtime.
+    // Banner artwork provided by the hackathon organizers; gameplay art & SFX are procedural.
+    this.load.image('banner', 'assets/banner.png');
   }
 
   create(): void {
@@ -55,31 +56,28 @@ export class TitleScene extends Phaser.Scene {
 
     const centerX = GAME.WIDTH / 2;
 
+    if (this.textures.exists('banner')) {
+      const banner = this.add.image(centerX, 160, 'banner').setDisplaySize(600, 300);
+      banner.setOrigin(0.5);
+    }
+
     this.add
-      .text(centerX, 134, 'DECODIFY', {
+      .text(centerX + 20, 338, 'DECODIFY', {
         fontFamily: GAME.FONT,
-        fontSize: '74px',
+        fontSize: '44px',
         fontStyle: 'bold',
         color: '#ffffff',
         stroke: '#0d1117',
-        strokeThickness: 10,
+        strokeThickness: 8,
       })
       .setOrigin(0.5)
-      .setShadow(0, 6, '#00f5d455', 14);
+      .setShadow(0, 4, '#00f5d455', 10);
 
-    this.add
-      .text(centerX, 200, 'debug & decode a corrupted signal grid', {
-        fontFamily: GAME.MONO,
-        fontSize: '18px',
-        color: '#7ef2d0',
-      })
-      .setOrigin(0.5);
-
-    const hero = this.add.sprite(centerX, 286, PLAYER_SPEC.texture, 0).setScale(3);
+    const hero = this.add.sprite(centerX - 140, 336, PLAYER_SPEC.texture, 0).setScale(2.3);
     hero.play('player-run');
     this.tweens.add({
       targets: hero,
-      y: 270,
+      y: 326,
       duration: 420,
       yoyo: true,
       repeat: -1,
@@ -87,9 +85,9 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.add
-      .text(centerX, 376, 'Press ENTER or tap to start', {
+      .text(centerX, 388, 'Press ENTER or tap to start', {
         fontFamily: GAME.FONT,
-        fontSize: '24px',
+        fontSize: '22px',
         fontStyle: 'bold',
         color: '#ffd166',
       })
@@ -99,7 +97,7 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(
         centerX,
-        424,
+        442,
         'A/D or ←/→ move   ·   SPACE/W/Z jump (x2 double jump)   ·   SHIFT/K/X phase dash\n↓/S drop through   ·   ESC/P pause   ·   R restart   ·   M mute   ·   ~ tuning',
         {
           fontFamily: GAME.MONO,

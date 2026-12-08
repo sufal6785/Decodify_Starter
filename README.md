@@ -1,3 +1,5 @@
+![Decodify - Hack the Game](docs/images/banner.png)
+
 # Decodify: Debug & Decode the Corrupted Grid
 
 **Decodify** is an expanded Phaser 3 + TypeScript 2D platformer built for the **Decode December: Online Preliminary Hackathon**. Play across two worlds (6 handcrafted stages plus an AI/Procedural Stage Generator) with responsive Double Jump + Phase Dash movement, original cyber-grid mechanics, procedural Canvas 2D art, a zero-dependency Web Audio synthesizer, automated physics reachability tests, and graceful offline AI integration.
@@ -78,8 +80,9 @@ Decodify runs 100% offline with zero crashes, hangs, or softlocks when `.env.loc
 
 ## Asset & Audio Credits
 
-- **Visual Art (`src/core/textures.ts`, `src/core/background.ts`)**: 100% original procedural pixel/vector art generated at boot via the HTML5 Canvas 2D API. **License:** Project code (no third-party image files required).
-- **Audio (`src/core/sfx.ts`)**: 100% procedural chiptune/synth sound effects generated at runtime via the browser Web Audio API (`AudioContext` unlocked on first user gesture). **License:** Project code (zero external audio files).
+- **Banner (`docs/images/banner.png`, `public/assets/banner.png`)**: Banner: provided by the Decode December organizers (Forkship / HackZar), used only for this hackathon submission.
+- **Visual Art (`src/core/textures.ts`, `src/core/background.ts`)**: 100% original procedural pixel/vector art generated at boot via the HTML5 Canvas 2D API. **License:** Project code (no third-party sprite/tile files required).
+- **Audio (`src/core/sfx.ts`)**: 100% procedural chiptune/synth sound effects and ambient synth loop generated at runtime via the browser Web Audio API (`AudioContext` unlocked on first user gesture). **License:** Project code (zero external audio files).
 
 ---
 
