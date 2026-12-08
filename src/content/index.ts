@@ -11,6 +11,7 @@ import { Npc } from '@/entities/Npc';
 import { Shard } from '@/entities/Shard';
 import { PatchSwitch } from '@/entities/Switch';
 import { Bug } from '@/entities/enemies/Bug';
+import { Rival } from '@/entities/enemies/Rival';
 import { Walker } from '@/entities/enemies/Walker';
 
 /* ------------------------------------------------------------ built-ins */
@@ -66,4 +67,36 @@ registerEntity('platform.glitch', (scene, spec) => {
 
 registerEntity('enemy.bug', (scene, spec) => new Bug(scene, spec.x, spec.y));
 
+registerEntity('enemy.rival', (scene, spec) => new Rival(scene, spec.x, spec.y));
+
 registerEntity('tile.crumble', (scene, spec) => new CrumbleTile(scene, spec.x, spec.y));
+
+registerEntity('npc.compiler', (scene, spec) =>
+  new Npc(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'Compiler'),
+    lines: Array.isArray(spec.lines) && spec.lines.length > 0
+      ? spec.lines.map(String)
+      : ['[SYS] Syntax verified.', '[TIP] Phase Dash clears wide gaps.'],
+    texture: typeof spec.texture === 'string' ? spec.texture : undefined,
+  }).setTint(0x9fe6ff),
+);
+
+registerEntity('npc.signal', (scene, spec) =>
+  new Npc(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'Signal'),
+    lines: Array.isArray(spec.lines) && spec.lines.length > 0
+      ? spec.lines.map(String)
+      : ['[NET] Packet drift detected.', '[WARN] Watch flickering platforms.'],
+    texture: typeof spec.texture === 'string' ? spec.texture : undefined,
+  }).setTint(0x7ef2d0),
+);
+
+registerEntity('npc.oracle', (scene, spec) =>
+  new Npc(scene, spec.x, spec.y, {
+    name: String(spec.name ?? 'Oracle'),
+    lines: Array.isArray(spec.lines) && spec.lines.length > 0
+      ? spec.lines.map(String)
+      : ['[ROOT] Kernel barrier ahead.', '[WARN] Rival 0xFF guards the core!'],
+    texture: typeof spec.texture === 'string' ? spec.texture : undefined,
+  }).setTint(0xffb4e6),
+);

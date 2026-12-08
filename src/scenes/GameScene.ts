@@ -149,7 +149,21 @@ export class GameScene extends Phaser.Scene {
     this.requestAiDialogue(this.runToken);
     this.bindKeys();
 
+    const offSwitch = bus.on('switch:toggled', ({ channel, active }) => {
+      if (!active || !this.scene.isActive()) return;
+      for (const child of this.groups.npcs.getChildren()) {
+        const npc = child as Npc;
+        if (npc.active) {
+          npc.setLines([
+            `[PATCH ${channel}] Firewall channel ${channel} cleared!`,
+            '[SYS] Path to the exit beacon is open.',
+          ]);
+        }
+      }
+    });
+
     this.events.once('shutdown', () => {
+      offSwitch();
       this.runToken += 1;
       if (this.physics?.world) this.physics.world.resume();
       this.scene.stop(SCENES.HUD);
@@ -309,11 +323,11 @@ export class GameScene extends Phaser.Scene {
       (player.body.bottom <= enemy.body.top + 22 || prevBottom <= enemy.body.top + 14);
 
     if (stomping) {
-      enemy.kill();
+      const defeated = enemy.onStomp();
       player.bounce();
-      gameState.addScore(enemy.points);
+      if (defeated) gameState.addScore(enemy.points);
       sfx.play('stomp');
-      this.burst(enemy.x, enemy.y, 0x9a6cff, 10);
+      this.burst(enemy.x, enemy.y, defeated ? 0x9a6cff : 0xffd166, 10);
       this.cameras.main.shake(75, 0.004);
       this.triggerHitstop(45);
       return;

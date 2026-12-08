@@ -36,7 +36,7 @@
   ],
   "objects": [
     {
-      "type": "npc.keeper",
+      "type": "npc.oracle",
       "x": 6,
       "y": 15,
       "name": "Oracle",
@@ -71,7 +71,7 @@
     { "type": "shard", "x": 62, "y": 8 },
     { "type": "switch.patch", "x": 59, "y": 9, "channel": "B" },
     { "type": "gate.locked", "x": 69, "y": 15, "channel": "B" },
-    { "type": "enemy.bug", "x": 74, "y": 15 },
+    { "type": "enemy.rival", "x": 75, "y": 15 },
     { "type": "coin", "x": 76, "y": 15 },
     { "type": "shard", "x": 78, "y": 13 },
     { "type": "goal", "x": 81, "y": 15 }

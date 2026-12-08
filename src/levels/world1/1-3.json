@@ -35,7 +35,7 @@
   ],
   "objects": [
     {
-      "type": "npc.keeper",
+      "type": "npc.compiler",
       "x": 5,
       "y": 14,
       "name": "Compiler",

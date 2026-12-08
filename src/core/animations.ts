@@ -36,6 +36,17 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
     8,
     -1,
   );
+
+  create(
+    scene,
+    'rival-stride',
+    [
+      { key: TEX.rival, frame: 0 },
+      { key: TEX.rival, frame: 1 },
+    ],
+    8,
+    -1,
+  );
 }
 
 function create(

@@ -9,6 +9,7 @@ export const TEX = {
   hero: 'hero',
   walker: 'walker',
   bug: 'bug',
+  rival: 'rival',
   npc: 'npc',
   coin: 'coin',
   shard: 'shard',
@@ -554,6 +555,53 @@ function drawBug(ctx: Ctx): void {
   frame(32, 1);
 }
 
+function drawRival(ctx: Ctx): void {
+  // 2 frames of 32x32: cyber-phantom Rival ("0xFF") with visor & scarf
+  ctx.clearRect(0, 0, 64, 32);
+  const frame = (ox: number, bob: number) => {
+    // Horns / antennae
+    ctx.fillStyle = '#ff2a85';
+    ctx.beginPath();
+    ctx.moveTo(ox + 9, 9 + bob);
+    ctx.lineTo(ox + 6, 2 + bob);
+    ctx.lineTo(ox + 13, 8 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(ox + 23, 9 + bob);
+    ctx.lineTo(ox + 26, 2 + bob);
+    ctx.lineTo(ox + 19, 8 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dark cloak body
+    ctx.fillStyle = '#1e1b4b';
+    rounded(ctx, ox + 6, 8 + bob, 20, 19, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#ff2a85';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Glowing magenta visor
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(ox + 8, 12 + bob, 16, 6);
+    ctx.fillStyle = '#ff2a85';
+    ctx.fillRect(ox + 10, 14 + bob, 5, 2.5);
+    ctx.fillRect(ox + 17, 14 + bob, 5, 2.5);
+
+    // Scarf & boots
+    ctx.fillStyle = '#ffd166';
+    ctx.fillRect(ox + 7, 19 + bob, 18, 3);
+    ctx.fillStyle = '#312e81';
+    rounded(ctx, ox + 7, 26, 6, 4, 2);
+    ctx.fill();
+    rounded(ctx, ox + 19, 26, 6, 4, 2);
+    ctx.fill();
+  };
+  frame(0, 0);
+  frame(32, 1);
+}
+
 function drawHero(ctx: Ctx): void {
   const ink = '#14171f';
   const body = '#f59e0b';
@@ -687,6 +735,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
   makeCanvas(scene, TEX.bug, 64, 32, drawBug);
+  makeCanvas(scene, TEX.rival, 64, 32, drawRival);
   makeCanvas(scene, TEX.checkpoint, 64, 32, drawCheckpoint);
   makeCanvas(scene, TEX.patchSwitch, 64, 32, drawPatchSwitch);
   makeCanvas(scene, TEX.gate, 32, 64, drawGate);
@@ -702,6 +751,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
   addStripFrames(scene, TEX.walker, 2, 32);
   addStripFrames(scene, TEX.bug, 2, 32);
+  addStripFrames(scene, TEX.rival, 2, 32);
   addStripFrames(scene, TEX.checkpoint, 2, 32);
   addStripFrames(scene, TEX.patchSwitch, 2, 32);
 }
