@@ -33,7 +33,8 @@ describe('AI Track E features & offline fallbacks', () => {
     expect(result.lines).toEqual(fallback);
   });
 
-  it('sanitizes live AI dialogue lines to <= 3 short lines', async () => {
+  it('sanitizes live AI dialogue lines to <= 3 short lines and includes shards/deaths in prompt', async () => {
+    let capturedPrompt = '';
     const result = await fetchReactiveDialogue(
       {
         levelId: '2-2',
@@ -41,18 +42,24 @@ describe('AI Track E features & offline fallbacks', () => {
         theme: 'corrupted',
         npcName: 'Oracle',
         fallbackLines: ['Fallback'],
-        deaths: 0,
-        elapsedSec: 4,
-        coinsCollected: 2,
+        deaths: 2,
+        elapsedSec: 18,
+        coinsCollected: 5,
+        shardsCollected: 3,
       },
-      async () => [
-        '"One two three four five six seven eight nine ten eleven twelve thirteen fourteen"',
-        'Second line ready',
-        'Third line ready',
-        'Fourth line dropped',
-      ],
+      async (prompt) => {
+        capturedPrompt = prompt;
+        return [
+          '"One two three four five six seven eight nine ten eleven twelve thirteen fourteen"',
+          'Second line ready',
+          'Third line ready',
+          'Fourth line dropped',
+        ];
+      },
     );
 
+    expect(capturedPrompt).toContain('deaths=2');
+    expect(capturedPrompt).toContain('cipherShards=3');
     expect(result.source).toBe('ai');
     expect(result.lines).toHaveLength(3);
     expect(result.lines[0].split(/\s+/).length).toBeLessThanOrEqual(12);

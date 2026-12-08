@@ -387,6 +387,7 @@ export class GameScene extends Phaser.Scene {
         if (gameState.checkpoint) {
           bus.emit('toast', { text: 'Respawned at Checkpoint' });
         }
+        this.requestAiDialogue(this.runToken);
       } else {
         this.gameOver();
       }
@@ -527,6 +528,7 @@ export class GameScene extends Phaser.Scene {
       deaths: gameState.levelDeaths,
       elapsedSec: Math.round(gameState.levelElapsedMs / 1000),
       coinsCollected: gameState.coins,
+      shardsCollected: gameState.levelShards,
     }).then((result) => {
       if (token !== this.runToken || !this.scene.isActive() || !npc.active) return;
       if (result.source === 'ai') {

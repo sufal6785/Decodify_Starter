@@ -9,6 +9,7 @@ export interface DialogueContext {
   deaths: number;
   elapsedSec: number;
   coinsCollected: number;
+  shardsCollected?: number;
 }
 
 /**
@@ -37,11 +38,12 @@ export async function fetchReactiveDialogue(
   ctx: DialogueContext,
   askLinesFn: typeof askLines = askLines,
 ): Promise<{ lines: string[]; source: 'ai' | 'fallback' }> {
+  const shards = ctx.shardsCollected ?? 0;
   const prompt = [
     `You are ${ctx.npcName}, an AI terminal NPC in the platformer "Decodify" (theme: debugging a corrupted grid).`,
     `Level: "${ctx.levelId} ${ctx.levelName}" (theme: ${ctx.theme}).`,
-    `Player stats so far: deaths=${ctx.deaths}, time=${ctx.elapsedSec}s, items=${ctx.coinsCollected}.`,
-    'Write 3 short in-world system-log dialogue lines (max 12 words per line).',
+    `Player stats so far: deaths=${ctx.deaths}, time=${ctx.elapsedSec}s, items=${ctx.coinsCollected}, cipherShards=${shards}.`,
+    'Write 3 short in-world system-log dialogue lines reacting to deaths, shards, or pace (max 12 words per line).',
     'No quotes, no numbering, no markdown.',
   ].join('\n');
 

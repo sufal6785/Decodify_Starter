@@ -17,6 +17,7 @@ class GameState {
   score = 0;
   /** Per-level stats for accurate level bests and ResultScene breakdown. */
   levelCoins = 0;
+  levelShards = 0;
   levelScore = 0;
   levelDeaths = 0;
   levelElapsedMs = 0;
@@ -36,6 +37,7 @@ class GameState {
     this.currentLevelId = levelId;
     if (resetLevelProgress) {
       this.levelCoins = 0;
+      this.levelShards = 0;
       this.levelScore = 0;
       this.levelDeaths = 0;
       this.levelElapsedMs = 0;
@@ -55,6 +57,7 @@ class GameState {
   addCoin(bonusScore = 0): void {
     this.coins += 1;
     this.levelCoins += 1;
+    if (bonusScore > 0) this.levelShards += 1;
     this.addScore(10 + bonusScore);
     bus.emit('coins:changed', { coins: this.coins, levelCoins: this.levelCoins });
   }
@@ -100,6 +103,7 @@ class GameState {
     this.coins = 0;
     this.score = 0;
     this.levelCoins = 0;
+    this.levelShards = 0;
     this.levelScore = 0;
     this.levelDeaths = 0;
     this.levelElapsedMs = 0;
