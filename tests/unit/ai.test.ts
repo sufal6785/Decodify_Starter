@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { ask } from '@/ai/client';
 import { fetchReactiveDialogue } from '@/ai/dialogue';
 import { generateProceduralLevel } from '@/ai/fallbackLevel';
-import { DETERMINISTIC_HINTS, fetchAdaptiveHint } from '@/ai/hints';
+import {
+  DETERMINISTIC_HINTS,
+  computeAdaptiveCoyoteBonus,
+  fetchAdaptiveHint,
+} from '@/ai/hints';
 import {
   clearLastGeneratedLevel,
   generateAiLevel,
@@ -79,6 +83,8 @@ describe('AI Track E features & offline fallbacks', () => {
     );
     expect(online.source).toBe('ai');
     expect(online.hint).toContain('[AI HINT]');
+    expect(computeAdaptiveCoyoteBonus(1)).toBe(0);
+    expect(computeAdaptiveCoyoteBonus(3)).toBe(50);
   });
 
   it('procedural fallback level passes validateLevel and reachability across multiple seeds', () => {

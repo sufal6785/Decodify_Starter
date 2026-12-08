@@ -94,7 +94,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.downWasHeld = downHeld;
 
     // --- coyote time + jump buffer -------------------------------------
-    const coyoteWindow = gameState.assistMode ? TUNING.coyoteMs + 75 : TUNING.coyoteMs;
+    const coyoteWindow =
+      (gameState.assistMode ? TUNING.coyoteMs + 75 : TUNING.coyoteMs) +
+      gameState.adaptiveCoyoteBonusMs;
     this.coyote = onGround ? coyoteWindow : Math.max(0, this.coyote - delta);
     if (input.consumeJump()) this.buffer = TUNING.jumpBufferMs;
     else this.buffer = Math.max(0, this.buffer - delta);

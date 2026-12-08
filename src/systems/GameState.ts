@@ -21,6 +21,7 @@ class GameState {
   levelScore = 0;
   levelDeaths = 0;
   levelElapsedMs = 0;
+  adaptiveCoyoteBonusMs = 0;
   currentLevelId = '';
   checkpoint: CheckpointCoords | null = null;
   assistMode = save.assistMode;
@@ -41,6 +42,7 @@ class GameState {
       this.levelScore = 0;
       this.levelDeaths = 0;
       this.levelElapsedMs = 0;
+      this.adaptiveCoyoteBonusMs = 0;
       this.checkpoint = null;
     }
   }
@@ -107,6 +109,7 @@ class GameState {
     this.levelScore = 0;
     this.levelDeaths = 0;
     this.levelElapsedMs = 0;
+    this.adaptiveCoyoteBonusMs = 0;
     this.currentLevelId = '';
     this.checkpoint = null;
   }

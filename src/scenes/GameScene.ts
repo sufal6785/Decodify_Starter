@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { fetchReactiveDialogue } from '@/ai/dialogue';
-import { fetchAdaptiveHint } from '@/ai/hints';
+import { computeAdaptiveCoyoteBonus, fetchAdaptiveHint } from '@/ai/hints';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
@@ -64,6 +64,7 @@ export class GameScene extends Phaser.Scene {
   private spawnPos = { x: 0, y: 0 };
   private runToken = 0;
   private hintRequestedCount = 0;
+  private lastManualHintAt = 0;
   private lastProgressX = 0;
   private stallMs = 0;
   private deathRegions = new Map<number, number>();
@@ -281,6 +282,12 @@ export class GameScene extends Phaser.Scene {
       const muted = sfx.toggleMute();
       bus.emit('toast', { text: muted ? 'Audio muted (M)' : 'Audio unmuted (M)' });
     });
+    this.input.keyboard?.on('keydown-H', () => {
+      if (this.finished || this.dying) return;
+      if (this.time.now - this.lastManualHintAt < 3000) return;
+      this.lastManualHintAt = this.time.now;
+      this.requestAdaptiveHint('manual', this.player.x, this.player.y);
+    });
     this.input.keyboard?.on('keydown-R', () => {
       if (this.finished) return;
       if (this.dying && gameState.lives <= 0) return;
@@ -373,6 +380,10 @@ export class GameScene extends Phaser.Scene {
     const regionBucket = Math.floor(deathX / (GAME.TILE_SIZE * 5));
     const regionDeaths = (this.deathRegions.get(regionBucket) ?? 0) + 1;
     this.deathRegions.set(regionBucket, regionDeaths);
+    const adaptiveBonus = computeAdaptiveCoyoteBonus(gameState.levelDeaths);
+    if (adaptiveBonus > gameState.adaptiveCoyoteBonusMs) {
+      gameState.adaptiveCoyoteBonusMs = adaptiveBonus;
+    }
     if (alive && (regionDeaths >= 2 || gameState.levelDeaths >= 2) && this.hintRequestedCount < 2) {
       this.requestAdaptiveHint('deaths', deathX, deathY);
     }
@@ -537,7 +548,11 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private requestAdaptiveHint(reason: 'deaths' | 'stall', worldX: number, worldY: number): void {
+  private requestAdaptiveHint(
+    reason: 'deaths' | 'stall' | 'manual',
+    worldX: number,
+    worldY: number,
+  ): void {
     this.hintRequestedCount += 1;
     const token = this.runToken;
     const regionXTile = Math.max(0, Math.floor(worldX / GAME.TILE_SIZE));
@@ -552,7 +567,11 @@ export class GameScene extends Phaser.Scene {
       reason,
     }).then((result) => {
       if (token !== this.runToken || this.finished || !this.scene.isActive()) return;
-      bus.emit('toast', { text: result.hint, durationMs: 5200 });
+      const bonusNote =
+        gameState.adaptiveCoyoteBonusMs > 0
+          ? ` (+${gameState.adaptiveCoyoteBonusMs}ms coyote grace active)`
+          : '';
+      bus.emit('toast', { text: `${result.hint}${bonusNote}`, durationMs: 5200 });
     });
   }
 

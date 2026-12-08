@@ -16,7 +16,11 @@ export interface HintContext {
   deaths: number;
   regionXTile: number;
   regionYTile: number;
-  reason: 'deaths' | 'stall';
+  reason: 'deaths' | 'stall' | 'manual';
+}
+
+export function computeAdaptiveCoyoteBonus(deathsInLevel: number): number {
+  return deathsInLevel >= 3 ? 50 : 0;
 }
 
 export function fallbackHintFor(levelId: string): string {
