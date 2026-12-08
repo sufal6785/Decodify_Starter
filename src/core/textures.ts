@@ -667,31 +667,27 @@ function drawHero(ctx: Ctx): void {
     ctx.fill();
     ctx.fillRect(ox + 21, 18 + bob, 5, 3);
 
-    // Eyes
-    ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 13, 12.5 + bob, 2.9);
-    ctx.fill();
-    circle(ctx, ox + 20, 12.5 + bob, 2.9);
+    // Signal antenna on head
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(ox + 15, 7 + bob);
+    ctx.lineTo(ox + 13, 3 + bob);
+    ctx.stroke();
+    circle(ctx, ox + 13, 2.5 + bob, 1.7);
+    ctx.fillStyle = scarf;
     ctx.fill();
 
-    if (hurt) {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.4;
-      [13, 20].forEach((x) => {
-        ctx.beginPath();
-        ctx.moveTo(ox + x - 1.6, 11 + bob);
-        ctx.lineTo(ox + x + 1.6, 14.2 + bob);
-        ctx.moveTo(ox + x + 1.6, 11 + bob);
-        ctx.lineTo(ox + x - 1.6, 14.2 + bob);
-        ctx.stroke();
-      });
-    } else {
-      ctx.fillStyle = ink;
-      circle(ctx, ox + 14, 13.2 + bob, 1.3);
-      ctx.fill();
-      circle(ctx, ox + 21, 13.2 + bob, 1.3);
-      ctx.fill();
-    }
+    // Cyber decoder visor band across eyes
+    ctx.fillStyle = '#0f172a';
+    rounded(ctx, ox + 9, 9.5 + bob, 15, 6, 2);
+    ctx.fill();
+    ctx.fillStyle = hurt ? '#ff4d6d' : '#00f5d4';
+    ctx.fillRect(ox + 11, 11 + bob, 4, 2.5);
+    ctx.fillRect(ox + 18, 11 + bob, 4, 2.5);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(ox + 11, 11 + bob, 1.5, 1);
+    ctx.fillRect(ox + 18, 11 + bob, 1.5, 1);
 
     // Arms
     ctx.fillStyle = body;
