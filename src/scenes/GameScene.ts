@@ -64,7 +64,7 @@ export class GameScene extends Phaser.Scene {
   private spawnPos = { x: 0, y: 0 };
   private runToken = 0;
   private hintRequestedCount = 0;
-  private lastManualHintAt = 0;
+  private lastManualHintAt = -3000;
   private lastProgressX = 0;
   private stallMs = 0;
   private deathRegions = new Map<number, number>();
@@ -88,6 +88,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = false;
     this.runToken += 1;
     this.hintRequestedCount = 0;
+    this.lastManualHintAt = -3000;
     this.stallMs = 0;
     this.deathRegions.clear();
     this.platformPrev.clear();
