@@ -20,7 +20,7 @@ class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
   private dashQueued = false;
-  private touch = { left: false, right: false, jump: false, dash: false };
+  private touch = { left: false, right: false, down: false, jump: false, dash: false };
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -54,9 +54,18 @@ class InputManager {
 
   private onBlur = (): void => {
     this.held.clear();
-    this.touch.left = this.touch.right = this.touch.jump = this.touch.dash = false;
+    this.clearTouch();
     this.clearTransient();
   };
+
+  /** Release all active touch inputs (e.g. when hiding/rotating touch UI). */
+  clearTouch(): void {
+    this.touch.left = false;
+    this.touch.right = false;
+    this.touch.down = false;
+    this.touch.jump = false;
+    this.touch.dash = false;
+  }
 
   get left(): boolean {
     return this.touch.left || LEFT_KEYS.some((k) => this.held.has(k));
@@ -67,7 +76,7 @@ class InputManager {
   }
 
   get down(): boolean {
-    return DOWN_KEYS.some((k) => this.held.has(k));
+    return this.touch.down || DOWN_KEYS.some((k) => this.held.has(k));
   }
 
   /** True while a jump button is held — used for variable jump height. */
@@ -93,7 +102,7 @@ class InputManager {
   }
 
   /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump' | 'dash', down: boolean): void {
+  setTouch(action: 'left' | 'right' | 'down' | 'jump' | 'dash', down: boolean): void {
     sfx.unlock();
     this.touch[action] = down;
     if (action === 'jump' && down) this.jumpQueued = true;

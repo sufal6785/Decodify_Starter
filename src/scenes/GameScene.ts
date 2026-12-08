@@ -164,9 +164,15 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
+    const offHint = bus.on('hint:request', () => this.triggerManualHint());
+    const offRestart = bus.on('restart:request', () => this.restartCurrentLevel());
+
     this.events.once('shutdown', () => {
       offSwitch();
+      offHint();
+      offRestart();
       this.runToken += 1;
+      input.clearTouch();
       if (this.physics?.world) this.physics.world.resume();
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
@@ -283,24 +289,28 @@ export class GameScene extends Phaser.Scene {
       const muted = sfx.toggleMute();
       bus.emit('toast', { text: muted ? 'Audio muted (M)' : 'Audio unmuted (M)' });
     });
-    this.input.keyboard?.on('keydown-H', () => {
-      if (this.finished || this.dying) return;
-      if (this.time.now - this.lastManualHintAt < 3000) return;
-      this.lastManualHintAt = this.time.now;
-      this.requestAdaptiveHint('manual', this.player.x, this.player.y);
-    });
-    this.input.keyboard?.on('keydown-R', () => {
-      if (this.finished) return;
-      if (this.dying && gameState.lives <= 0) return;
-      if (gameState.lives <= 0) {
-        gameState.startRun(this.levelDef.id);
-      }
-      this.scene.restart({ levelId: this.levelDef.id });
-    });
+    this.input.keyboard?.on('keydown-H', () => this.triggerManualHint());
+    this.input.keyboard?.on('keydown-R', () => this.restartCurrentLevel());
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
     });
+  }
+
+  private triggerManualHint(): void {
+    if (this.finished || this.dying) return;
+    if (this.time.now - this.lastManualHintAt < 3000) return;
+    this.lastManualHintAt = this.time.now;
+    this.requestAdaptiveHint('manual', this.player.x, this.player.y);
+  }
+
+  private restartCurrentLevel(): void {
+    if (this.finished) return;
+    if (this.dying && gameState.lives <= 0) return;
+    if (gameState.lives <= 0) {
+      gameState.startRun(this.levelDef.id);
+    }
+    this.scene.restart({ levelId: this.levelDef.id });
   }
 
   /* ------------------------------------------------------- interaction */

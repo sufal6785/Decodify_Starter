@@ -91,6 +91,8 @@ export interface GameEvents {
   'player:died': { levelId: string; x: number; y: number; deaths: number };
   toast: { text: string; durationMs?: number };
   'tuning:changed': { key: string; value: number };
+  'hint:request': Record<string, never>;
+  'restart:request': Record<string, never>;
 }
 
 /** Result handed to the ResultScene. */

@@ -43,6 +43,21 @@ export class LevelSelectScene extends Phaser.Scene {
     const theme = resolveTheme('night');
     createBackground(this, theme, GAME.WIDTH);
 
+    new Button(this, 78, 38, '< Back', {
+      width: 98,
+      height: 32,
+      onClick: () => {
+        sfx.play('ui');
+        this.scene.start(SCENES.TITLE);
+      },
+    });
+
+    new Button(this, GAME.WIDTH - 96, 38, 'Unlock All [U]', {
+      width: 152,
+      height: 32,
+      onClick: () => this.unlockAllLevels(),
+    });
+
     this.add
       .text(GAME.WIDTH / 2, 42, 'Choose a Sector', {
         fontFamily: GAME.FONT,
@@ -128,11 +143,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-G', () => void this.handleGenerateAiLevel());
     this.input.keyboard?.on('keydown-C', () => this.replayCachedAiLevel());
     this.input.keyboard?.on('keydown-M', () => sfx.toggleMute());
-    this.input.keyboard?.on('keydown-U', () => {
-      save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
-      sfx.play('switch');
-      this.scene.restart();
-    });
+    this.input.keyboard?.on('keydown-U', () => this.unlockAllLevels());
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       const match = /^Digit([1-9])$/.exec(event.code);
@@ -278,6 +289,12 @@ export class LevelSelectScene extends Phaser.Scene {
     sfx.play('switch');
     gameState.startRun('ai-gen');
     this.scene.start(SCENES.GAME, { levelId: 'ai-gen', entryToast: toast });
+  }
+
+  private unlockAllLevels(): void {
+    save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
+    sfx.play('switch');
+    this.scene.restart();
   }
 
   private replayCachedAiLevel(): void {
