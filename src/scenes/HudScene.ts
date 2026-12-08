@@ -23,6 +23,7 @@ export class HudScene extends Phaser.Scene {
   private dashLabel!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
   private toastTimer?: Phaser.Time.TimerEvent;
+  private entryHintTimer?: Phaser.Time.TimerEvent;
   private touch?: TouchControls;
   private unsubscribers: Array<() => void> = [];
   private levelId = '';
@@ -165,7 +166,10 @@ export class HudScene extends Phaser.Scene {
     );
 
     if (level?.hint) {
-      this.time.delayedCall(350, () => this.showToast(level.hint ?? '', 4400));
+      this.entryHintTimer = this.time.delayedCall(350, () => {
+        this.entryHintTimer = undefined;
+        this.showToast(level.hint ?? '', 4400, true);
+      });
     }
 
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches) {
@@ -175,6 +179,8 @@ export class HudScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       this.unsubscribers.forEach((off) => off());
       this.unsubscribers = [];
+      this.entryHintTimer?.remove(false);
+      this.entryHintTimer = undefined;
       this.toastTimer?.remove(false);
       this.toastTimer = undefined;
       this.touch?.destroy();
@@ -206,7 +212,11 @@ export class HudScene extends Phaser.Scene {
     this.assistBadge.setVisible(gameState.assistMode);
   }
 
-  private showToast(text: string, durationMs = 3600): void {
+  private showToast(text: string, durationMs = 3600, fromEntryHint = false): void {
+    if (!fromEntryHint) {
+      this.entryHintTimer?.remove(false);
+      this.entryHintTimer = undefined;
+    }
     if (!text) {
       this.toastTimer?.remove(false);
       this.tweens.killTweensOf(this.toast);
