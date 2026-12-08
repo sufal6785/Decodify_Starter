@@ -41,7 +41,7 @@ Touch devices receive on-screen **Left / Right / Dash / Jump** controls automati
 | World | ID | Name | Theme | Highlights |
 | :---: | :---: | :--- | :--- | :--- |
 | 1 — Signal Meadow | `1-1` | First Steps | `meadow` | Core movement, coins, springs, stompable Walkers |
-| 1 — Signal Meadow | `1-2` | The Toolkit | `dusk` | Moving bridges, spikes, one-way drop-through, Keeper system logs |
+| 1 — Signal Meadow | `1-2` | The Toolkit | `dusk` | Moving bridges, spikes, one-way drop-through, checkpoint, Keeper system logs |
 | **1 — Signal Meadow** | **`1-3`** | **Patch Protocol** | `dusk` | **New:** Introduces **Phase Dash**, **Patch Switch + Firewall Gate**, **Checkpoints**, and **Cipher Shards** |
 | **1 — Signal Meadow** | **`1-4`** | **Phase Drift** | `night` | **New:** Midnight twinkling stars, **Glitch Platforms**, and **Bug Chasers** |
 | **2 — Core Kernel** | **`2-1`** | **Stack Overflow** | `cave` | **New:** Vertical 48×26 climb with **Crumble Tiles**, vertical lifts, secret Cipher Shard alcove, and summit Switch/Gate |
@@ -92,6 +92,6 @@ Decodify runs 100% offline with zero crashes, hangs, or softlocks when `.env.loc
 npm run check       # Identity check ("Decodify"), secret scan on src/, validate, typecheck, test, build
 npm run validate    # Validate all level JSON files
 npm run typecheck   # Strict TypeScript check (tsc --noEmit)
-npm test            # Run Vitest unit & automated reachability suite (46 tests across 7 files)
+npm test            # Run Vitest unit & automated reachability suite (49 tests across 8 files)
 npm run build       # Production Vite bundle into dist/
 ```

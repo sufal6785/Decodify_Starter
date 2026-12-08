@@ -5,9 +5,9 @@ Target duration: **4 minutes 30 seconds** (fits cleanly inside the 2–5 minute 
 ---
 
 ## 0:00 – 0:25 | Intro & Title Flow
-- **Action:** Open the running game (`npm run dev`), show the browser tab (`Decodify`) and Title screen (`DECODIFY`).
+- **Action:** Open the running game (`npm run dev`), show the browser tab (`Decodify`), the `Decodify - Hack the Game` pixel-art banner, and the real `DECODIFY` title text + animated hero.
 - **Voiceover:**
-  > "Hi, this is **Decodify** — rebuilt around the theme *Debugging a Corrupted World*. Everything you see and hear is self-contained: Canvas 2D procedural sprites and a Web Audio API synth, with zero external assets. Let's press Enter to enter Sector Select."
+  > "Hi, this is **Decodify** — rebuilt around the theme *Debugging a Corrupted World*. Everything in gameplay is self-contained: Canvas 2D procedural sprites and a gesture-unlocked Web Audio API synth for SFX and ambient music. Let's press Enter to enter Sector Select."
 - **Action:** Press `Enter` to open `LevelSelectScene`. Point out the 2-world layout (`Signal Meadow` and `Core Kernel`), best time/score tracking, the `[G] Generate AI Level` button, and press **`U`** to demonstrate the judge shortcut unlocking all 6 stages instantly.
 
 ## 0:25 – 2:00 | Live Gameplay, Mechanics, Audio & Polish
@@ -27,7 +27,7 @@ Target duration: **4 minutes 30 seconds** (fits cleanly inside the 2–5 minute 
   2. `src/content/index.ts` — Clean `registerEntity()` registrations for `shard`, `checkpoint`, `switch.patch`, `gate.locked`, `platform.glitch`, `enemy.bug`, and `tile.crumble`.
   3. `src/utils/reachability.ts` & `tests/unit/reachability.test.ts` — Physics-envelope BFS verifying every stage is solvable and switch-to-gate progression works.
   4. `src/systems/SaveManager.ts` — Version 2 schema with `v1 -> v2` migration.
-- **Action:** Run `npm run check` in the terminal and highlight `[PASS] Identity check`, `6 level(s) valid`, `46 passed` Vitest tests, and clean `vite build`.
+- **Action:** Run `git log --oneline -10` and `npm run check` in the terminal, highlighting feature-by-feature commits, `[PASS] Identity check`, `6 level(s) valid`, `49 passed` Vitest tests, and clean `vite build`.
 
 ## 3:30 – 4:30 | AI Bonus Track (Live + Offline Fallback Proof)
 - **Action (3:30–4:00):** Explain the 3 isolated modules in `src/ai/`:
