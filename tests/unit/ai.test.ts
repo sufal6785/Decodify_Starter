@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { ask } from '@/ai/client';
 import { fetchReactiveDialogue } from '@/ai/dialogue';
 import { generateProceduralLevel } from '@/ai/fallbackLevel';
 import { DETERMINISTIC_HINTS, fetchAdaptiveHint } from '@/ai/hints';
@@ -107,5 +108,20 @@ describe('AI Track E features & offline fallbacks', () => {
     expect(offlineResult.source).toBe('fallback');
     expect(validateLevel(offlineResult.level as LevelDef).errors).toEqual([]);
     expect(checkLevelReachability(offlineResult.level).reachable).toBe(true);
+  });
+
+  it('ask() returns null gracefully when proxy reports offline empty choices', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ offline: true, choices: [] }),
+    }) as unknown as typeof fetch;
+
+    try {
+      const reply = await ask('hello');
+      expect(reply).toBeNull();
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

@@ -55,6 +55,9 @@ export function aiConfig(): AiConfig {
  * CORS, timeout, bad status, empty reply) so callers can fall back silently.
  */
 export async function ask(prompt: string, options: AskOptions = {}): Promise<string | null> {
+  if (typeof window !== 'undefined' && window.location?.protocol === 'file:' && !env('VITE_AI_BASE_URL')) {
+    return null;
+  }
   const { baseUrl, apiKey, model } = aiConfig();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
