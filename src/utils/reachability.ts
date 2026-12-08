@@ -135,6 +135,17 @@ export function checkLevelReachability(level: LevelDef): ReachabilityReport {
     };
   }
 
+  const goalX = Math.round(goal.x);
+  const goalY = Math.round(goal.y);
+  if (isSolid(goalX, goalY)) {
+    return {
+      reachable: false,
+      reason: `Goal at (${goalX}, ${goalY}) is inside a solid tile`,
+      unlockedChannels: [],
+      visitedCount: 0,
+    };
+  }
+
   // Iterative fixed-point BFS: each time a new switch channel unlocks, re-run from start.
   let visitedCount = 0;
   for (let pass = 0; pass <= switches.length; pass++) {

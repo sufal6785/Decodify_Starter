@@ -52,4 +52,26 @@ describe('Level validation & reachability', () => {
     const reach = checkLevelReachability(blocked);
     expect(reach.reachable).toBe(false);
   });
+
+  it('rejects a goal placed inside a solid tile', () => {
+    const buriedGoal = {
+      id: 'buried-goal',
+      world: 99,
+      name: 'Buried',
+      playerStart: { x: 1, y: 3 },
+      legend: { '#': 'solid' as const },
+      map: [
+        '########',
+        '#......#',
+        '#......#',
+        '#.....##',
+        '########',
+      ],
+      objects: [{ type: 'goal', x: 6, y: 3 }],
+    };
+
+    const reach = checkLevelReachability(buriedGoal);
+    expect(reach.reachable).toBe(false);
+    expect(reach.reason).toContain('solid tile');
+  });
 });
