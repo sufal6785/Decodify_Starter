@@ -1,4 +1,5 @@
 import { bus } from '@/core/EventBus';
+import type { StorageLike } from '@/systems/SaveManager';
 
 export const MUTE_STORAGE_KEY = 'decodify.muted.v1';
 
@@ -19,18 +20,30 @@ export type SfxKind =
   | 'victory'
   | 'ui';
 
-class SoundSynth {
+const AMBIENT_NOTES = [220, 261.63, 329.63, 392, 329.63, 293.66, 261.63, 196];
+
+function defaultStorage(): StorageLike | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export class SoundSynth {
   private ctx: AudioContext | null = null;
   private muted: boolean;
+  private musicTimer: ReturnType<typeof setInterval> | null = null;
+  private noteStep = 0;
 
-  constructor() {
+  constructor(private storage: StorageLike | null = defaultStorage()) {
     this.muted = this.loadMute();
   }
 
   private loadMute(): boolean {
     try {
-      if (typeof localStorage === 'undefined') return false;
-      return localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+      return this.storage?.getItem(MUTE_STORAGE_KEY) === '1';
     } catch {
       return false;
     }
@@ -43,9 +56,7 @@ class SoundSynth {
   setMuted(value: boolean): void {
     this.muted = value;
     try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(MUTE_STORAGE_KEY, value ? '1' : '0');
-      }
+      this.storage?.setItem(MUTE_STORAGE_KEY, value ? '1' : '0');
     } catch {
       // Ignore storage errors in private mode.
     }
@@ -57,7 +68,7 @@ class SoundSynth {
     return this.muted;
   }
 
-  /** Unlock/create AudioContext safely on user gesture. */
+  /** Unlock/create AudioContext safely on first user gesture and start ambient synth loop. */
   unlock(): void {
     try {
       if (typeof window === 'undefined') return;
@@ -71,8 +82,30 @@ class SoundSynth {
       if (this.ctx.state === 'suspended') {
         void this.ctx.resume().catch(() => {});
       }
+      this.startMusic();
     } catch {
       this.ctx = null;
+    }
+  }
+
+  private startMusic(): void {
+    if (this.musicTimer || typeof window === 'undefined') return;
+    this.musicTimer = setInterval(() => {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const freq = AMBIENT_NOTES[this.noteStep % AMBIENT_NOTES.length];
+      const bass = this.noteStep % 4 === 0 ? freq / 2 : 0;
+      this.noteStep += 1;
+      const now = this.ctx.currentTime;
+      this.tone('sine', freq, 0.24, 0.022, now);
+      if (bass > 0) this.tone('triangle', bass, 0.42, 0.026, now);
+    }, 340);
+  }
+
+  stopMusic(): void {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
     }
   }
 
