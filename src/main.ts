@@ -21,7 +21,7 @@ const config: Phaser.Types.Core.GameConfig = {
   roundPixels: true,
   scale: {
     mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
+    autoCenter: Phaser.Scale.NO_CENTER,
   },
   physics: {
     default: 'arcade',
@@ -44,6 +44,22 @@ const config: Phaser.Types.Core.GameConfig = {
 };
 
 const game = new Phaser.Game(config);
+
+if (typeof window !== 'undefined') {
+  let rafId = 0;
+  const scheduleScaleRefresh = () => {
+    if (rafId) window.cancelAnimationFrame(rafId);
+    rafId = window.requestAnimationFrame(() => {
+      rafId = 0;
+      game.scale.refresh();
+    });
+  };
+  window.addEventListener('resize', scheduleScaleRefresh);
+  window.addEventListener('orientationchange', () => {
+    window.setTimeout(scheduleScaleRefresh, 120);
+  });
+  window.visualViewport?.addEventListener('resize', scheduleScaleRefresh);
+}
 
 declare global {
   interface Window {
