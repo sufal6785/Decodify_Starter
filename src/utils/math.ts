@@ -30,3 +30,14 @@ export function seededRandom(seed: number): () => number {
     return state / 0xffffffff;
   };
 }
+
+/** Format milliseconds as M:SS.d for speedrun timers and level bests. */
+export function formatTimeMs(ms?: number): string {
+  if (ms === undefined || !Number.isFinite(ms) || ms < 0) return '--:--.-';
+  const totalTenths = Math.floor(ms / 100);
+  const tenths = totalTenths % 10;
+  const totalSeconds = Math.floor(totalTenths / 10);
+  const seconds = totalSeconds % 60;
+  const minutes = Math.floor(totalSeconds / 60);
+  return `${minutes}:${seconds.toString().padStart(2, '0')}.${tenths}`;
+}

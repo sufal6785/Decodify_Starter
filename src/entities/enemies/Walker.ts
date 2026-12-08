@@ -3,10 +3,7 @@ import { Enemy } from '@/entities/Enemy';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
- * The simplest enemy: walks, turns at walls, turns at ledges.
- *
- * It queries the level's solid grid instead of raycasting, which is cheap and
- * easy to reason about. Copy this class to make your own patrol enemy.
+ * Patrol enemy: walks, turns at walls/enemies, and turns at ledges (including one-ways).
  */
 export class Walker extends Enemy {
   private dir = -1;
@@ -21,15 +18,15 @@ export class Walker extends Enemy {
   }
 
   protected tick(_time: number, _delta: number): void {
-    if (this.body.blocked.left) this.dir = 1;
-    if (this.body.blocked.right) this.dir = -1;
+    if (this.body.blocked.left || this.body.touching.left) this.dir = 1;
+    if (this.body.blocked.right || this.body.touching.right) this.dir = -1;
 
-    // Look one body-width ahead, at foot level. No floor there? Turn around.
+    // Only check for ledges when standing on ground; check both solid & one-way tiles.
     const level = (this.scene as GameScene).level;
-    if (level) {
+    if (level && this.body.blocked.down) {
       const aheadX = this.x + this.dir * (this.body.halfWidth + 4);
       const footY = this.body.bottom + 4;
-      if (!level.isSolidAt(aheadX, footY)) this.dir *= -1;
+      if (!level.isFloorAt(aheadX, footY)) this.dir *= -1;
     }
 
     this.setVelocityX(this.dir * this.speed);

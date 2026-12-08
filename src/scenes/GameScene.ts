@@ -4,19 +4,24 @@ import { TUNING } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
+import { sfx } from '@/core/sfx';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
+import type { CrumbleTile } from '@/entities/CrumbleTile';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
+import type { PatchSwitch } from '@/entities/Switch';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
+import { SwitchNetwork } from '@/systems/SwitchNetwork';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
 
@@ -27,6 +32,10 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  checkpoints: Phaser.Physics.Arcade.StaticGroup;
+  switches: Phaser.Physics.Arcade.StaticGroup;
+  gates: Phaser.Physics.Arcade.StaticGroup;
+  crumbleTiles: Phaser.Physics.Arcade.Group;
 }
 
 interface GameSceneData {
@@ -35,20 +44,19 @@ interface GameSceneData {
 
 /**
  * The level scene: builds the world, owns the player, and resolves every
- * interaction (collect, stomp, hurt, bounce, finish).
- *
- * Deliberately flat — you can read it top to bottom. Systems live in
- * `src/systems` so this file stays about *rules*, not plumbing.
+ * interaction (collect, stomp, hurt, bounce, switch/gate, checkpoint, finish).
  */
 export class GameScene extends Phaser.Scene {
   groups!: WorldGroups;
   level!: LevelManager;
   player!: Player;
   levelDef!: LevelDef;
+  switches = new SwitchNetwork();
 
   private finished = false;
   private dying = false;
   private tuning?: TuningPanel;
+  private spawnPos = { x: 0, y: 0 };
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
 
@@ -68,9 +76,11 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.platformPrev.clear();
-    gameState.startLevel(def.id);
+    this.switches.reset();
+    gameState.startLevel(def.id, true);
     input.clearTransient();
 
+    this.physics.world.resume();
     this.physics.world.gravity.y = TUNING.gravity;
 
     const theme = resolveTheme(def.theme);
@@ -83,19 +93,25 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      checkpoints: this.physics.add.staticGroup(),
+      switches: this.physics.add.staticGroup(),
+      gates: this.physics.add.staticGroup(),
+      crumbleTiles: this.physics.add.group({ allowGravity: false, immovable: true }),
     };
 
     this.level = new LevelManager(this, def);
     this.level.build();
 
-    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
-    this.player = createPlayer(this, spawn.x, spawn.y);
+    this.spawnPos = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    this.player = createPlayer(this, this.spawnPos.x, this.spawnPos.y);
 
     this.setupCamera();
     this.setupCollisions();
 
-    // HUD is a parallel scene so it never scrolls or fades with the camera.
-    this.scene.launch(SCENES.HUD, { levelId: def.id });
+    this.scene.launch(SCENES.HUD, {
+      levelId: def.id,
+      totalCollectibles: this.groups.coins.getLength(),
+    });
     this.scene.bringToTop(SCENES.HUD);
 
     bus.emit('level:started', {
@@ -105,11 +121,13 @@ export class GameScene extends Phaser.Scene {
       lives: gameState.lives,
       coins: gameState.coins,
       score: gameState.score,
+      totalCollectibles: this.groups.coins.getLength(),
     });
 
     this.bindKeys();
 
     this.events.once('shutdown', () => {
+      this.physics.world.resume();
       this.scene.stop(SCENES.HUD);
       this.tuning?.destroy();
       this.tuning = undefined;
@@ -124,6 +142,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.finished || this.dying) return;
 
+    gameState.levelElapsedMs += delta;
     this.player.update(time, delta);
     this.carryRiders();
 
@@ -142,12 +161,26 @@ export class GameScene extends Phaser.Scene {
 
   private setupCollisions(): void {
     this.physics.add.collider(this.player, this.level.solids);
-    this.physics.add.collider(this.player, this.level.oneways);
+    this.physics.add.collider(
+      this.player,
+      this.level.oneways,
+      undefined,
+      () => !this.player.isDroppingThrough(this.time.now),
+    );
     this.physics.add.collider(this.player, this.groups.platforms);
+    this.physics.add.collider(this.player, this.groups.gates);
+    this.physics.add.collider(this.player, this.groups.crumbleTiles, (_p, tileObj) => {
+      const tile = tileObj as CrumbleTile;
+      if (this.player.body.blocked.down && this.player.body.bottom <= tile.body.top + 10) {
+        tile.triggerCrumble();
+      }
+    });
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
     this.physics.add.collider(this.groups.enemies, this.groups.platforms);
+    this.physics.add.collider(this.groups.enemies, this.groups.gates);
+    this.physics.add.collider(this.groups.enemies, this.groups.crumbleTiles);
     this.physics.add.collider(this.groups.enemies, this.groups.enemies);
 
     this.physics.add.overlap(this.player, this.groups.coins, (_p, object) => {
@@ -159,11 +192,23 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.physics.add.overlap(this.player, this.groups.hazards, () => {
-      this.killPlayer();
+      if (!this.player.isInvulnerable(this.time.now)) {
+        this.killPlayer();
+      }
     });
 
     this.physics.add.overlap(this.player, this.groups.springs, (_p, object) => {
       this.handleSpring(object as Spring);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.checkpoints, (_p, object) => {
+      if ((object as Checkpoint).activate()) {
+        bus.emit('toast', { text: 'Checkpoint patched — respawn locked here.' });
+      }
+    });
+
+    this.physics.add.overlap(this.player, this.groups.switches, (_p, object) => {
+      (object as PatchSwitch).trigger();
     });
 
     this.physics.add.overlap(this.player, this.groups.npcs, (_p, object) => {
@@ -180,8 +225,17 @@ export class GameScene extends Phaser.Scene {
   private bindKeys(): void {
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame());
     this.input.keyboard?.on('keydown-P', () => this.pauseGame());
+    this.input.keyboard?.on('keydown-M', () => {
+      const muted = sfx.toggleMute();
+      bus.emit('toast', { text: muted ? 'Audio muted (M)' : 'Audio unmuted (M)' });
+    });
     this.input.keyboard?.on('keydown-R', () => {
-      if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
+      if (this.finished) return;
+      if (this.dying && gameState.lives <= 0) return;
+      if (gameState.lives <= 0) {
+        gameState.startRun(this.levelDef.id);
+      }
+      this.scene.restart({ levelId: this.levelDef.id });
     });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
@@ -193,37 +247,48 @@ export class GameScene extends Phaser.Scene {
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
-    gameState.addCoin();
-    this.burst(coin.x, coin.y, 0xffd166, 6);
+    gameState.addCoin(coin.bonusScore);
+    const isShard = coin.bonusScore > 0;
+    sfx.play(isShard ? 'shard' : 'coin');
+    this.burst(coin.x, coin.y, isShard ? 0x00f5d4 : 0xffd166, isShard ? 10 : 6);
   }
 
   private handleEnemy(enemy: Enemy): void {
     if (!enemy.alive) return;
 
     const player = this.player;
-    const stomping = player.body.velocity.y > 40 && player.body.bottom <= enemy.body.top + 18;
+    const prevBottom = player.body.prev.y + player.body.height;
+    const stomping =
+      player.body.velocity.y > 0 &&
+      (player.body.bottom <= enemy.body.top + 22 || prevBottom <= enemy.body.top + 14);
 
     if (stomping) {
       enemy.kill();
       player.bounce();
       gameState.addScore(enemy.points);
-      this.burst(enemy.x, enemy.y, 0x9a6cff, 8);
-      this.cameras.main.shake(70, 0.0035);
+      sfx.play('stomp');
+      this.burst(enemy.x, enemy.y, 0x9a6cff, 10);
+      this.cameras.main.shake(75, 0.004);
+      this.triggerHitstop(45);
       return;
     }
 
     if (!player.hurt(enemy.x, this.time.now)) return;
-    this.burst(player.x, player.y, 0xff6b6b, 5);
-    if (!gameState.loseLife()) this.gameOver();
+    this.burst(player.x, player.y, 0xff6b6b, 6);
+    this.cameras.main.shake(100, 0.005);
+    if (!gameState.loseLife()) {
+      this.dying = true;
+      this.player.kill();
+      this.gameOver();
+    }
   }
 
   private handleSpring(spring: Spring): void {
     const player = this.player;
-    // Only launch when not already travelling upward: avoids re-triggering.
     if (player.body.velocity.y < -50 || !spring.canTrigger()) return;
     spring.trigger();
     player.springBounce();
-    this.burst(spring.x, spring.y - 8, 0xff8ba5, 6);
+    this.burst(spring.x, spring.y - 8, 0x00f5d4, 7);
   }
 
   /* ------------------------------------------------------------- state */
@@ -232,19 +297,39 @@ export class GameScene extends Phaser.Scene {
     if (this.dying || this.finished) return;
     this.dying = true;
 
+    const deathX = this.player.x;
+    const deathY = this.player.y;
     this.player.kill();
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
-    this.time.delayedCall(780, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id });
-      else this.gameOver();
+    bus.emit('player:died', {
+      levelId: this.levelDef.id,
+      x: deathX,
+      y: deathY,
+      deaths: gameState.levelDeaths,
+    });
+
+    this.time.delayedCall(620, () => {
+      if (this.finished) return;
+      if (alive) {
+        const target = gameState.checkpoint ?? this.spawnPos;
+        this.player.respawnAt(target.x, target.y, this.time.now);
+        this.dying = false;
+        this.cameras.main.flash(140, 0, 245, 212);
+        if (gameState.checkpoint) {
+          bus.emit('toast', { text: 'Respawned at Checkpoint' });
+        }
+      } else {
+        this.gameOver();
+      }
     });
   }
 
   private gameOver(): void {
     if (this.finished) return;
-    this.time.delayedCall(120, () => this.finishRun('gameover'));
+    this.dying = true;
+    this.time.delayedCall(180, () => this.finishRun('gameover'));
   }
 
   private completeLevel(): void {
@@ -253,10 +338,13 @@ export class GameScene extends Phaser.Scene {
 
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
+    sfx.play('victory');
 
     save.recordBest(this.levelDef.id, {
       coins: gameState.levelCoins,
-      score: gameState.score,
+      score: gameState.levelScore,
+      bestTimeMs: Math.round(gameState.levelElapsedMs),
+      deaths: gameState.levelDeaths,
     });
 
     const next = nextLevel(this.levelDef.id);
@@ -265,11 +353,13 @@ export class GameScene extends Phaser.Scene {
     bus.emit('level:complete', {
       levelId: this.levelDef.id,
       coins: gameState.levelCoins,
-      score: gameState.score,
+      score: gameState.levelScore,
       lives: gameState.lives,
+      timeMs: Math.round(gameState.levelElapsedMs),
+      deaths: gameState.levelDeaths,
     });
 
-    this.burst(this.player.x, this.player.y - 24, 0x7ef2d0, 18);
+    this.burst(this.player.x, this.player.y - 24, 0x00f5d4, 22);
     this.cameras.main.flash(180, 255, 255, 255);
 
     this.time.delayedCall(550, () => this.finishRun('complete'));
@@ -285,6 +375,10 @@ export class GameScene extends Phaser.Scene {
       coins: gameState.coins,
       score: gameState.score,
       lives: outcome === 'gameover' ? 0 : gameState.lives,
+      levelCoins: gameState.levelCoins,
+      levelScore: gameState.levelScore,
+      timeMs: Math.round(gameState.levelElapsedMs),
+      deaths: gameState.levelDeaths,
     };
 
     this.scene.stop(SCENES.HUD);
@@ -297,16 +391,18 @@ export class GameScene extends Phaser.Scene {
     this.scene.launch(SCENES.PAUSE, { levelId: this.levelDef.id });
   }
 
+  private triggerHitstop(durationMs: number): void {
+    if (this.physics.world.isPaused) return;
+    this.physics.world.pause();
+    this.time.delayedCall(durationMs, () => {
+      if (this.scene.isActive() && !this.scene.isPaused()) {
+        this.physics.world.resume();
+      }
+    });
+  }
+
   /* -------------------------------------------------------- platform ride */
 
-  /**
-   * Carry whoever stands on a moving platform by its per-frame motion.
-   *
-   * We cannot use `platform.body.deltaX()` here: Arcade resets its delta after
-   * the physics step, so by the time the scene's `update` runs it is always 0.
-   * Instead we remember where each platform was last frame and move the rider
-   * by the difference.
-   */
   private carryRiders(): void {
     const body = this.player.body;
     const seen = new Set<MovingPlatform>();
@@ -323,8 +419,10 @@ export class GameScene extends Phaser.Scene {
       this.platformPrev.set(platform, { x: platform.x, y: platform.y });
       if (dx === 0 && dy === 0) continue;
 
-      if (!body.blocked.down) continue;
-      if (Math.abs(body.bottom - platformBody.top) > 8) continue;
+      const ridingVertically =
+        body.blocked.down || (dy > 0 && body.velocity.y >= -15 && Math.abs(body.bottom - platformBody.top) <= 8 + dy);
+      if (!ridingVertically) continue;
+      if (Math.abs(body.bottom - platformBody.top) > 10 + Math.abs(dy)) continue;
       if (body.right <= platformBody.left || body.left >= platformBody.right) continue;
 
       this.player.x += dx;

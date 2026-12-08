@@ -34,6 +34,7 @@ export class LevelManager {
   goal?: Goal;
 
   private solidGrid = new Set<string>();
+  private floorGrid = new Set<string>();
   private spawned: Phaser.GameObjects.GameObject[] = [];
 
   constructor(
@@ -70,6 +71,13 @@ export class LevelManager {
     return this.solidGrid.has(`${col},${row}`);
   }
 
+  /** Is there a solid or one-way floor under this world position? */
+  isFloorAt(px: number, py: number): boolean {
+    const col = Math.floor(px / this.tileSize);
+    const row = Math.floor(py / this.tileSize);
+    return this.floorGrid.has(`${col},${row}`);
+  }
+
   private kindAt(x: number, y: number): TileKind | null {
     const row = this.def.map[y];
     if (!row) return null;
@@ -89,6 +97,7 @@ export class LevelManager {
         switch (kind) {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
+            this.floorGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
             this.scene.add
               .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
@@ -96,6 +105,7 @@ export class LevelManager {
             break;
           }
           case 'oneway':
+            this.floorGrid.add(`${x},${y}`);
             this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
             break;
           case 'spike':

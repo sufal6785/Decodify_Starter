@@ -25,6 +25,17 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
     6,
     -1,
   );
+
+  create(
+    scene,
+    'bug-crawl',
+    [
+      { key: TEX.bug, frame: 0 },
+      { key: TEX.bug, frame: 1 },
+    ],
+    8,
+    -1,
+  );
 }
 
 function create(

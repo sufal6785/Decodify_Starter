@@ -5,17 +5,17 @@ import type { GameScene } from '@/scenes/GameScene';
 
 /**
  * A collectible coin. Bobs gently, pops when collected.
- *
- * Coins live in `scene.groups.coins`, which the game scene overlaps against
- * the player. Add new collectibles the same way.
+ * Subclasses (such as Shard) can set `bonusScore` and pass a custom texture.
  */
 export class Coin extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
   collected = false;
+  /** Extra points awarded on pickup, on top of the coin's base 10. */
+  bonusScore = 0;
 
-  constructor(scene: GameScene, x: number, y: number) {
-    super(scene, x, y, TEX.coin);
+  constructor(scene: GameScene, x: number, y: number, texture: string = TEX.coin) {
+    super(scene, x, y, texture);
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
@@ -27,7 +27,6 @@ export class Coin extends Phaser.Physics.Arcade.Image {
 
     scene.groups.coins.add(this);
 
-    // A tiny per-coin offset keeps a row of coins from bobbing in lockstep.
     scene.tweens.add({
       targets: this,
       y: y - 4,

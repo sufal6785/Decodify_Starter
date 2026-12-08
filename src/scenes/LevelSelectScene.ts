@@ -2,9 +2,12 @@ import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { resolveTheme } from '@/config/theme';
 import { createBackground } from '@/core/background';
-import { WORLDS, type World } from '@/levels/worlds';
-import { save } from '@/systems/SaveManager';
+import { sfx } from '@/core/sfx';
+import { WORLDS } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { save } from '@/systems/SaveManager';
+import { Button } from '@/ui/Button';
+import { formatTimeMs } from '@/utils/math';
 import type { LevelDef } from '@/types';
 
 interface Card {
@@ -12,65 +15,90 @@ interface Card {
   container: Phaser.GameObjects.Container;
   frame: Phaser.GameObjects.Rectangle;
   locked: boolean;
+  row: number;
 }
 
 /**
- * Level select. Shows every level in the world, greys out locked ones, and
- * starts the chosen level. Progression is read from the save file.
+ * Level select: multi-world grid, judge shortcut (`U` unlocks all), best time/score
+ * stats, and `[G] Generate AI Level` entry point.
  */
 export class LevelSelectScene extends Phaser.Scene {
   private cards: Card[] = [];
   private selected = 0;
+  private aiBtn?: Button;
+  private aiStatusText?: Phaser.GameObjects.Text;
+  private aiBusy = false;
 
   constructor() {
     super(SCENES.LEVEL_SELECT);
   }
 
   create(): void {
-    const theme = resolveTheme('meadow');
+    // Reset state on scene restart so cards never leak across restarts (e.g. `U` shortcut).
+    this.cards = [];
+    this.selected = 0;
+    this.aiBusy = false;
+
+    const theme = resolveTheme('night');
     createBackground(this, theme, GAME.WIDTH);
 
     this.add
-      .text(GAME.WIDTH / 2, 64, 'Choose a Level', {
+      .text(GAME.WIDTH / 2, 42, 'Choose a Sector', {
         fontFamily: GAME.FONT,
-        fontSize: '42px',
+        fontSize: '36px',
         fontStyle: 'bold',
         color: '#ffffff',
-        stroke: '#1b2430',
+        stroke: '#0d1117',
         strokeThickness: 8,
       })
       .setOrigin(0.5);
 
     this.add
-      .text(GAME.WIDTH / 2, 106, 'Beat a level to unlock the next one', {
-        fontFamily: GAME.FONT,
-        fontSize: '16px',
-        color: '#e6f0ff',
+      .text(GAME.WIDTH / 2, 76, 'Decode each stage to unlock the next   ·   Press U to unlock all', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#9fe6ff',
       })
       .setOrigin(0.5);
 
-    let worldIndex = 0;
-    for (const world of WORLDS) {
+    const rowY = [184, 344];
+    WORLDS.forEach((world, worldIndex) => {
+      const y = rowY[worldIndex] ?? 184 + worldIndex * 160;
       this.add
-        .text(GAME.WIDTH / 2, 168 + worldIndex * 210, world.name, {
+        .text(GAME.WIDTH / 2, y - 66, `WORLD ${world.id} — ${world.name.toUpperCase()}`, {
           fontFamily: GAME.MONO,
-          fontSize: '14px',
-          color: '#ffe9a8',
+          fontSize: '12px',
+          color: '#ffd166',
         })
         .setOrigin(0.5);
 
       world.levels.forEach((level, localIndex) => {
-        this.createCard(world, level, localIndex, 168 + worldIndex * 210 + 108);
+        this.createCard(world.levels.length, level, localIndex, y, worldIndex);
       });
-      worldIndex += 1;
-    }
+    });
+
+    // AI Level Generator button (wired in Track E; safe offline fallback)
+    this.aiBtn = new Button(this, GAME.WIDTH / 2, 462, '[G] Generate AI Level', {
+      width: 280,
+      height: 40,
+      primary: true,
+      onClick: () => void this.handleGenerateAiLevel(),
+    });
+
+    this.aiStatusText = this.add
+      .text(GAME.WIDTH / 2, 492, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#7ef2d0',
+      })
+      .setOrigin(0.5);
 
     this.add
       .text(
         GAME.WIDTH / 2,
-        GAME.HEIGHT - 34,
-        '← →  select        ENTER  play        1-9  quick play        U  unlock all        ESC  back',
-        { fontFamily: GAME.MONO, fontSize: '13px', color: '#dbe7ff' },
+        GAME.HEIGHT - 18,
+        '← → ↑ ↓ select   ·   ENTER play   ·   1-9 quick play   ·   G AI stage   ·   U unlock all   ·   M mute   ·   ESC back',
+        { fontFamily: GAME.MONO, fontSize: '11px', color: '#dbe7ff' },
       )
       .setOrigin(0.5);
 
@@ -78,10 +106,15 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.input.keyboard?.on('keydown-LEFT', () => this.move(-1));
     this.input.keyboard?.on('keydown-RIGHT', () => this.move(1));
+    this.input.keyboard?.on('keydown-UP', () => this.moveRow(-1));
+    this.input.keyboard?.on('keydown-DOWN', () => this.moveRow(1));
     this.input.keyboard?.on('keydown-ENTER', () => this.startSelected());
     this.input.keyboard?.on('keydown-SPACE', () => this.startSelected());
+    this.input.keyboard?.on('keydown-G', () => void this.handleGenerateAiLevel());
+    this.input.keyboard?.on('keydown-M', () => sfx.toggleMute());
     this.input.keyboard?.on('keydown-U', () => {
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
+      sfx.play('switch');
       this.scene.restart();
     });
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start(SCENES.TITLE));
@@ -96,49 +129,60 @@ export class LevelSelectScene extends Phaser.Scene {
     });
   }
 
-  private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
+  private createCard(
+    countInWorld: number,
+    level: LevelDef,
+    localIndex: number,
+    y: number,
+    row: number,
+  ): void {
     const unlocked = save.isUnlocked(level.id);
-    const width = 230;
-    const height = 168;
-    const gap = 34;
-    const total = world.levels.length * width + (world.levels.length - 1) * gap;
+    const width = countInWorld > 3 ? 206 : 230;
+    const height = 104;
+    const gap = countInWorld > 3 ? 18 : 28;
+    const total = countInWorld * width + (countInWorld - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
-    const frame = this.add.rectangle(0, 0, width, height, 0x16202e, 0.92).setOrigin(0.5);
+    const frame = this.add.rectangle(0, 0, width, height, 0x16202e, 0.94).setOrigin(0.5);
     frame.setStrokeStyle(2, 0xffffff, 0.2);
 
     const number = this.add
       .text(0, -height / 2 + 8, level.id, {
         fontFamily: GAME.MONO,
-        fontSize: '13px',
+        fontSize: '12px',
         color: '#9fb4cc',
       })
       .setOrigin(0.5, 0);
 
     const name = this.add
-      .text(0, -22, level.name, {
+      .text(0, -14, level.name, {
         fontFamily: GAME.FONT,
-        fontSize: '22px',
+        fontSize: '17px',
+        fontStyle: 'bold',
         color: unlocked ? '#ffffff' : '#7d8ea6',
         align: 'center',
-        wordWrap: { width: width - 30 },
+        wordWrap: { width: width - 18 },
       })
       .setOrigin(0.5);
 
     const best = save.bestFor(level.id);
+    const bestText = best
+      ? `${best.coins} items · ${best.score} pts${best.bestTimeMs !== undefined ? ` · ${formatTimeMs(best.bestTimeMs)}` : ''}`
+      : 'not cleared yet';
+
     const stats = this.add
-      .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
+      .text(0, 14, bestText, {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
+        fontSize: '10px',
         color: '#b9c9dd',
         align: 'center',
       })
       .setOrigin(0.5);
 
     const badge = this.add
-      .text(0, height / 2 - 26, unlocked ? 'PLAY' : 'LOCKED', {
+      .text(0, height / 2 - 14, unlocked ? 'PLAY' : 'LOCKED', {
         fontFamily: GAME.FONT,
-        fontSize: '14px',
+        fontSize: '12px',
         fontStyle: 'bold',
         color: unlocked ? '#7ef2d0' : '#c98a8a',
       })
@@ -155,7 +199,7 @@ export class LevelSelectScene extends Phaser.Scene {
       this.startSelected();
     });
 
-    this.cards.push({ level, container, frame, locked: !unlocked });
+    this.cards.push({ level, container, frame, locked: !unlocked, row });
   }
 
   private select(index: number): void {
@@ -164,12 +208,22 @@ export class LevelSelectScene extends Phaser.Scene {
     this.cards.forEach((card, i) => {
       const active = i === this.selected;
       card.frame.setStrokeStyle(active ? 3 : 2, active ? 0xffd166 : 0xffffff, active ? 0.95 : 0.2);
-      card.frame.setFillStyle(active ? 0x1f2d40 : 0x16202e, 0.94);
+      card.frame.setFillStyle(active ? 0x1f2d40 : 0x16202e, 0.96);
     });
   }
 
   private move(delta: number): void {
     this.select(this.selected + delta);
+  }
+
+  private moveRow(deltaRow: number): void {
+    if (this.cards.length === 0) return;
+    const current = this.cards[this.selected];
+    const targetRow = current.row + deltaRow;
+    const matchIndex = this.cards.findIndex((c) => c.row === targetRow);
+    if (matchIndex >= 0) {
+      this.select(matchIndex);
+    }
   }
 
   private startSelected(): void {
@@ -181,7 +235,18 @@ export class LevelSelectScene extends Phaser.Scene {
       return;
     }
 
+    sfx.play('ui');
     gameState.startRun(card.level.id);
     this.scene.start(SCENES.GAME, { levelId: card.level.id });
+  }
+
+  protected async handleGenerateAiLevel(): Promise<void> {
+    if (this.aiBusy) return;
+    this.aiBusy = true;
+    this.aiBtn?.setLabel('Generating...');
+    this.aiStatusText?.setText('Querying AI level architect (or procedural fallback)...');
+    // Will be wired to generateOrFallbackLevel() in Track E
+    this.aiBusy = false;
+    this.aiBtn?.setLabel('[G] Generate AI Level');
   }
 }

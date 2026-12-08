@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { DEPTH } from '@/config/game';
 import { TUNING } from '@/config/physics';
+import { sfx } from '@/core/sfx';
+import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { approach } from '@/utils/math';
 import type { PlayerSpec } from '@/content/player';
@@ -14,18 +16,8 @@ export const PLAYER_ANIM = {
 } as const;
 
 /**
- * The reference character controller.
- *
- * The feel comes from four things working together:
- *   1. acceleration toward a target speed (not instant velocity)
- *   2. a variable-height jump (release early to cut the jump)
- *   3. coyote time (jump shortly after leaving a ledge)
- *   4. a jump buffer (press slightly before landing)
- *
- * All numbers live in src/config/physics.ts and are live-editable with `~`.
- *
- * Want your own hero? Subclass this in src/content/player.ts and override
- * `update()` — see docs/EXTENDING.md.
+ * Character controller with acceleration, variable-height jump, coyote time,
+ * jump buffer, one-way drop-through, and squash/stretch + dust feedback.
  */
 export class Player extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
@@ -33,11 +25,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   readonly spec: PlayerSpec;
   dead = false;
 
-  private coyote = 0;
-  private buffer = 0;
-  private jumpCutDone = true;
-  private invulnUntil = 0;
-  private facing = 1;
+  protected coyote = 0;
+  protected buffer = 0;
+  protected jumpCutDone = true;
+  protected invulnUntil = 0;
+  protected facing = 1;
+  private dropThroughUntil = 0;
+  private wasOnGround = false;
+  private downWasHeld = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -59,7 +54,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   isInvulnerable(time: number): boolean {
-    return time < this.invulnUntil;
+    return time < this.invulnUntil || this.isDashing(time);
+  }
+
+  isDashing(_time: number): boolean {
+    return false;
+  }
+
+  isDroppingThrough(time: number): boolean {
+    return time < this.dropThroughUntil;
   }
 
   override update(time: number, delta: number): void {
@@ -68,34 +71,57 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const dt = Math.min(delta, 40) / 1000;
     const onGround = this.body.blocked.down;
 
+    if (onGround && !this.wasOnGround && this.body.velocity.y >= 0) {
+      this.onLanded();
+    }
+    this.wasOnGround = onGround;
+
+    // Smooth squash/stretch recovery
+    this.setScale(
+      approach(this.scaleX, 1, 4.5 * dt),
+      approach(this.scaleY, 1, 4.5 * dt),
+    );
+
     // Terminal velocity is enforced here so the tuning panel can change it.
-    this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
+    this.body.setMaxVelocity(Math.max(TUNING.maxRun * 2.2, TUNING.dashSpeed), TUNING.maxFall);
+
+    // One-way platform drop-through intent (ArrowDown / S)
+    const downHeld = input.down;
+    if (downHeld && !this.downWasHeld && onGround) {
+      this.dropThroughUntil = time + 190;
+      this.body.y += 2;
+    }
+    this.downWasHeld = downHeld;
 
     // --- coyote time + jump buffer -------------------------------------
-    this.coyote = onGround ? TUNING.coyoteMs : Math.max(0, this.coyote - delta);
+    const coyoteWindow = gameState.assistMode ? TUNING.coyoteMs + 75 : TUNING.coyoteMs;
+    this.coyote = onGround ? coyoteWindow : Math.max(0, this.coyote - delta);
     if (input.consumeJump()) this.buffer = TUNING.jumpBufferMs;
     else this.buffer = Math.max(0, this.buffer - delta);
 
     // --- horizontal movement -------------------------------------------
-    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    const target = dir * TUNING.maxRun;
-    const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
-    this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
+    if (!this.isDashing(time)) {
+      const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      const target = dir * TUNING.maxRun;
+      const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
+      this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
 
-    if (dir !== 0) {
-      this.facing = dir;
-      this.setFlipX(dir < 0);
+      if (dir !== 0) {
+        this.facing = dir;
+        this.setFlipX(dir < 0);
+      }
     }
 
     // --- jump ------------------------------------------------------------
-    // A grounded jump wins. If there is no coyote time left, the subclass gets
-    // a chance to spend the press on an air jump instead.
     if (this.buffer > 0) {
       if (this.coyote > 0) {
         this.body.setVelocityY(-TUNING.jumpVelocity);
         this.buffer = 0;
         this.coyote = 0;
         this.jumpCutDone = false;
+        this.setScale(0.84, 1.18);
+        sfx.play('jump');
+        this.spawnDust(0xeaf3ff, 5);
       } else if (this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
@@ -119,22 +145,43 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     // --- invulnerability blink -------------------------------------------
-    this.setAlpha(this.isInvulnerable(time) ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+    if (this.isDashing(time)) {
+      this.setAlpha(0.88);
+    } else {
+      this.setAlpha(time < this.invulnUntil ? 0.45 + 0.25 * Math.sin(time / 55) : 1);
+    }
   }
 
-  /** A stomp bounce. Refills the jump so chaining feels good. */
+  protected onLanded(): void {
+    this.setScale(1.18, 0.84);
+    sfx.play('land');
+    this.spawnDust(0xc9d6e8, 4);
+  }
+
+  protected spawnDust(tint: number, count: number): void {
+    if (!this.scene?.add) return;
+    const emitter = this.scene.add.particles(this.x, this.body.bottom - 2, 'particle', {
+      speed: { min: 25, max: 95 },
+      angle: { min: 200, max: 340 },
+      lifespan: 240,
+      scale: { start: 0.65, end: 0 },
+      alpha: { start: 0.75, end: 0 },
+      tint,
+      emitting: false,
+    });
+    emitter.setDepth(DEPTH.effects);
+    emitter.explode(count);
+    this.scene.time.delayedCall(320, () => emitter.destroy());
+  }
+
+  /** A stomp bounce. Refills air actions so chaining feels good. */
   bounce(strength = TUNING.stompBounce): void {
     this.body.setVelocityY(-strength);
     this.jumpCutDone = true;
+    this.setScale(0.86, 1.16);
   }
 
-  /**
-   * Extension hook for extra air jumps.
-   *
-   * The default does nothing. Override it in a `Player` subclass, apply your
-   * own upward velocity, and return `true` when you have handled the press.
-   * See docs/CHALLENGES.md, challenge 8.
-   */
+  /** Extension hook for extra air jumps. */
   protected tryAirJump(): boolean {
     return false;
   }
@@ -142,6 +189,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
     this.jumpCutDone = false;
+    this.setScale(0.78, 1.26);
+    sfx.play('spring');
   }
 
   /**
@@ -154,13 +203,28 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const away = this.x < fromX ? -1 : 1;
     this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
     this.play(PLAYER_ANIM.hurt, true);
+    sfx.play('hurt');
 
     this.setTint(0xff8a8a);
     this.scene.time.delayedCall(150, () => this.clearTint());
     return true;
   }
 
-  /** Death animation. The scene decides when to restart. */
+  /** Revive and reposition the player at a checkpoint or start tile. */
+  respawnAt(x: number, y: number, time: number): void {
+    this.dead = false;
+    this.scene.tweens.killTweensOf(this);
+    this.setAlpha(1);
+    this.setScale(1, 1);
+    this.clearTint();
+    this.body.checkCollision.none = false;
+    this.body.setAllowGravity(true);
+    this.body.reset(x, y);
+    this.invulnUntil = time + TUNING.invulnMs;
+    this.play(PLAYER_ANIM.idle, true);
+  }
+
+  /** Death animation. The scene decides when to respawn or end the run. */
   kill(): void {
     if (this.dead) return;
     this.dead = true;
@@ -169,6 +233,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.setAllowGravity(true);
     this.play(PLAYER_ANIM.hurt, true);
     this.setTint(0xff6b6b);
+    sfx.play('hurt');
     this.scene.tweens.add({
       targets: this,
       alpha: 0,
