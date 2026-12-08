@@ -27,7 +27,7 @@ export class TuningPanel {
 
   constructor(private scene: Phaser.Scene) {
     const width = 460;
-    const height = 410;
+    const height = Math.min(GAME.HEIGHT - 28, 96 + TUNING_KEYS.length * 19);
     const x = GAME.WIDTH - width / 2 - 16;
     const y = height / 2 + 16;
 
